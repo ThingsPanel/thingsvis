@@ -105,7 +105,9 @@ export function analyzeMarketDashboard(
     const config = isRecord(value.config) ? value.config : undefined;
     const idDevice = platformDeviceId(value.id);
     const configDevice =
-      typeof config?.deviceId === 'string' && config.deviceId !== '__template__'
+      typeof config?.deviceId === 'string' &&
+      config.deviceId !== '' &&
+      config.deviceId !== '__template__'
         ? config.deviceId
         : null;
     const deviceId = configDevice ?? idDevice;
@@ -246,6 +248,9 @@ function replaceDeviceIdFields(
       if (typeof entry !== 'string') {
         throw new Error(`Unsupported ${key} field at "${path}.${key}"`);
       }
+      // Unconfigured widgets use empty IDs. Omit them because marketplace
+      // snapshots must not contain device identity fields, even when empty.
+      if (entry === '') continue;
       const bindingKey = sourceToBinding.get(entry);
       if (!bindingKey) {
         throw new Error(`Unmapped device ID "${entry}" at "${path}.${key}"`);
@@ -270,7 +275,8 @@ function exportDataSources(
     if (!isRecord(value)) return value;
     const config = isRecord(value.config) ? { ...value.config } : undefined;
     const sourceDeviceId =
-      (typeof config?.deviceId === 'string' ? config.deviceId : null) ?? platformDeviceId(value.id);
+      (typeof config?.deviceId === 'string' && config.deviceId !== '' ? config.deviceId : null) ??
+      platformDeviceId(value.id);
     if (!sourceDeviceId) return { ...value, ...(config ? { config } : {}) };
 
     const bindingKey = sourceToBinding.get(sourceDeviceId);

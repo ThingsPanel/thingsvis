@@ -179,6 +179,120 @@ describe('market dashboard template transformation', () => {
     );
   });
 
+  it.each(['deviceId', 'device_id'])(
+    'omits empty %s placeholders from device-free exports without changing the dashboard',
+    (deviceKey) => {
+      const dashboard: MarketDashboardSnapshot = {
+        ...singleDeviceDashboard(),
+        nodes: [
+          {
+            type: 'chart/realtime-history-curve',
+            props: { config: { data: { [deviceKey]: '', series: [] } } },
+          },
+        ],
+        dataSources: [{ id: 'unconfigured', config: { [deviceKey]: '', requestedFields: [] } }],
+      };
+      const original = structuredClone(dashboard);
+
+      const exported = exportMarketDashboard(dashboard, []);
+
+      expect(exported.deviceReferences).toEqual([]);
+      expect(exported.snapshot.nodes).toEqual([
+        {
+          type: 'chart/realtime-history-curve',
+          props: { config: { data: { series: [] } } },
+        },
+      ]);
+      expect(exported.snapshot.dataSources).toEqual([
+        { id: 'unconfigured', config: { requestedFields: [] } },
+      ]);
+      expect(importMarketDashboard(exported.snapshot, [])).toEqual(exported.snapshot);
+      expect(dashboard).toEqual(original);
+    },
+  );
+
+  it('keeps real device bindings when configured and unconfigured widgets are mixed', () => {
+    const dashboard = singleDeviceDashboard();
+    dashboard.nodes.push(
+      { id: 'unconfigured', props: { config: { data: { deviceId: '' } } } },
+      { id: 'configured', props: { config: { data: { deviceId: 'device-100' } } } },
+    );
+    const original = structuredClone(dashboard);
+
+    const exported = exportMarketDashboard(dashboard, [
+      { sourceDeviceId: 'device-100', bindingKey: 'temperature-sensor' },
+    ]);
+    expect(exported.deviceReferences).toHaveLength(1);
+    expect(JSON.stringify(exported.snapshot)).not.toContain('"deviceId":');
+    expect(JSON.stringify(exported.snapshot)).not.toContain('device-100');
+
+    const imported = importMarketDashboard(exported.snapshot, [
+      { bindingKey: 'temperature-sensor', localDeviceId: 'local-device-900' },
+    ]);
+    expect(imported.nodes.slice(1)).toEqual([
+      { id: 'unconfigured', props: { config: { data: {} } } },
+      { id: 'configured', props: { config: { data: { deviceId: 'local-device-900' } } } },
+    ]);
+    expect(dashboard).toEqual(original);
+  });
+
+  it('uses the platform data source ID when deviceId is empty, even without expressions', () => {
+    const dashboard = singleDeviceDashboard();
+    dashboard.nodes = [];
+    dashboard.dataSources = [
+      { id: '__platform_device-100__', type: 'PLATFORM_FIELD', config: { deviceId: '' } },
+    ];
+    const original = structuredClone(dashboard);
+
+    expect(analyzeMarketDashboard(dashboard)).toEqual([
+      {
+        sourceDeviceId: 'device-100',
+        dataSourceIds: ['__platform_device-100__'],
+        fieldIdentifiers: [],
+      },
+    ]);
+    expect(() => exportMarketDashboard(dashboard, [])).toThrow(
+      'Missing role mapping for device "device-100"',
+    );
+
+    const exported = exportMarketDashboard(dashboard, [
+      { sourceDeviceId: 'device-100', bindingKey: 'temperature-sensor' },
+    ]).snapshot;
+    expect(exported.dataSources).toEqual([
+      {
+        id: '__platform_binding_temperature-sensor__',
+        type: 'PLATFORM_FIELD',
+        config: { deviceBinding: { $deviceBinding: 'temperature-sensor' } },
+      },
+    ]);
+    expect(
+      importMarketDashboard(exported, [
+        { bindingKey: 'temperature-sensor', localDeviceId: 'local-device-900' },
+      ]).dataSources,
+    ).toEqual([
+      {
+        id: '__platform_local-device-900__',
+        type: 'PLATFORM_FIELD',
+        config: { deviceId: 'local-device-900' },
+      },
+    ]);
+    expect(dashboard).toEqual(original);
+  });
+
+  it.each(['unknown-device', ' '])('still rejects nonempty unmapped device ID %j', (deviceId) => {
+    const dashboard = singleDeviceDashboard();
+    dashboard.nodes = [{ props: { config: { data: { deviceId } } } }];
+    dashboard.dataSources = [];
+    expect(() => exportMarketDashboard(dashboard, [])).toThrow('Unmapped device ID');
+  });
+
+  it.each([null, 0, {}])('still rejects invalid widget deviceId %j', (deviceId) => {
+    const dashboard = singleDeviceDashboard();
+    dashboard.nodes = [{ props: { config: { data: { deviceId } } } }];
+    dashboard.dataSources = [];
+    expect(() => exportMarketDashboard(dashboard, [])).toThrow('Unsupported deviceId field');
+  });
+
   it('rejects import when any binding is missing', () => {
     const exported = exportMarketDashboard(singleDeviceDashboard(), [
       { sourceDeviceId: 'device-100', bindingKey: 'temperature-sensor' },
