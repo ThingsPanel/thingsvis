@@ -1,6 +1,7 @@
 import { type DataSource, type PlatformFieldConfig } from '@thingsvis/schema';
+import { DEVICE_ALARM_STATUS_FIELD_IDS } from './embedded/providers/thingspanel.catalog';
 
-const FIELD_BINDING_EXPR_RE = /\{\{\s*ds\.([^.\s]+)\.data(?:\.([^}]+?))?\s*\}\}/g;
+const FIELD_BINDING_EXPR_RE = /\{\{\s*ds\.([^?.\s]+)\??\.data(?:\??\.([^}]+?))?\s*\}\}/g;
 export const DEFAULT_HISTORY_BUFFER_SIZE = 100;
 
 type PlatformBindingRequirement = {
@@ -128,6 +129,12 @@ export function augmentPlatformDataSourcesForNodes(
     const nextBufferSize = requirement.needsHistory
       ? Math.max(existingBufferSize, inferredBufferSize)
       : existingBufferSize;
+    const refreshFields = [
+      ...(baseConfig.refreshFields ?? []).filter((id) => !DEVICE_ALARM_STATUS_FIELD_IDS.has(id)),
+      ...Array.from(requirement.requestedFields).filter((id) =>
+        DEVICE_ALARM_STATUS_FIELD_IDS.has(id),
+      ),
+    ];
 
     nextById.set(dataSourceId, {
       ...(baseDataSource ?? {
@@ -139,6 +146,7 @@ export function augmentPlatformDataSourcesForNodes(
         ...baseConfig,
         source: baseConfig.source ?? 'platform',
         fieldMappings: baseConfig.fieldMappings ?? {},
+        ...(refreshFields.length || baseConfig.refreshFields ? { refreshFields } : {}),
         ...(deviceId && !baseConfig.deviceId ? { deviceId } : {}),
         requestedFields: Array.from(
           new Set([...(baseConfig.requestedFields ?? []), ...requirement.requestedFields]),

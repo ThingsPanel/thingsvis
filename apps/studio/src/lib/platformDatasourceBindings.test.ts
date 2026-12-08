@@ -22,6 +22,43 @@ function createPlatformDataSource(id: string, config: Record<string, unknown> = 
 }
 
 describe('platformDatasourceBindings', () => {
+  it('refreshes alarm bindings alongside push-based telemetry', () => {
+    const sources = augmentPlatformDataSourcesForNodes(
+      [],
+      [
+        {
+          data: [
+            { expression: '{{ ds.__platform_dev-1__.data.temperature }}' },
+            { expression: '{{ ds.__platform_dev-1__.data.device_alarm_color }}' },
+          ],
+        },
+      ],
+    );
+    expect(sources[0]?.config).toMatchObject({
+      requestedFields: ['temperature', 'device_alarm_color'],
+      refreshFields: ['device_alarm_color'],
+    });
+  });
+
+  it('refreshes native alarm rows when an older host needs a fallback source', () => {
+    const [source] = augmentPlatformDataSourcesForNodes(
+      [],
+      [
+        {
+          data: [
+            {
+              expression:
+                '{{ ds.__platform_dev-1__?.data?.device_alarm_rows ?? ds.history?.data?.rows }}',
+            },
+          ],
+        },
+      ],
+    );
+    expect(source?.config).toMatchObject({
+      requestedFields: ['device_alarm_rows'],
+      refreshFields: ['device_alarm_rows'],
+    });
+  });
   it('collects requested platform fields and history requirements from node bindings', () => {
     const requirements = collectPlatformBindingRequirements([
       {

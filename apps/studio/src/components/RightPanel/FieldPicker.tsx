@@ -12,6 +12,7 @@ import {
 } from '@/lib/stores/platformDeviceStore';
 import { usePlatformFieldStore } from '@/lib/stores/platformFieldStore';
 import { resolveEditorServiceConfig } from '@/lib/embedded/service-config';
+import { DEVICE_ALARM_STATUS_FIELD_IDS } from '@/lib/embedded/providers/thingspanel.catalog';
 import { resolveEmbeddedProviderCatalog } from '@/lib/embedded/embedded-data-source-registry';
 import { TEMPLATE_DEVICE_ID } from '@/lib/embedded/hostDataSourcePolicy';
 import { resolveControlText } from '@/lib/i18n/controlText';
@@ -64,14 +65,6 @@ const HISTORY_AGGREGATE_WINDOW: Record<string, string> = {
   last_6m: '7d',
   last_1y: '1mo',
 };
-const DEVICE_ALARM_STATUS_FIELD_IDS = new Set([
-  'device_alarm_active',
-  'device_alarm_count',
-  'device_alarm_highest_level',
-  'latest_device_alarm_title',
-  'latest_device_alarm_level',
-  'latest_device_alarm_time',
-]);
 
 const TRANSFORM_SNIPPETS = [
   { label: '标准时间', code: 'utils.formatTime(value)' },

@@ -14,6 +14,7 @@ export class PlatformFieldAdapter extends BaseAdapter {
   private dataBuffers: Map<string, Array<{ value: unknown; ts: number }>> = new Map();
   private historyBufferLimits: Map<string, number> = new Map();
   private messageListener: ((event: MessageEvent) => void) | null = null;
+  private refreshTimer?: ReturnType<typeof setInterval>;
   private pendingWrites = new Map<
     string,
     { resolve: (result: WriteResult) => void; timeoutId: ReturnType<typeof setTimeout> }
@@ -29,15 +30,26 @@ export class PlatformFieldAdapter extends BaseAdapter {
       throw new Error('PlatformFieldAdapter requires PLATFORM_FIELD type');
     }
 
+    if (this.messageListener) await this.disconnect();
     this.config = config;
     const platformConfig = config.config as PlatformFieldConfig;
-    this.fieldMappings = platformConfig.fieldMappings;
+    this.fieldMappings = platformConfig.fieldMappings ?? {};
 
     // Subscribe to platform data push
     this.subscribeToHostData();
 
     // Request initial data from host
-    this.requestInitialData();
+    const refreshFields = platformConfig.refreshFields ?? [];
+    this.requestFields([
+      ...new Set([
+        ...Object.values(this.fieldMappings),
+        ...(platformConfig.requestedFields ?? []),
+        ...refreshFields,
+      ]),
+    ]);
+    if (refreshFields.length) {
+      this.refreshTimer = setInterval(() => this.requestFields(refreshFields), 8000);
+    }
   }
 
   /**
@@ -199,11 +211,8 @@ export class PlatformFieldAdapter extends BaseAdapter {
   /**
    * Request initial field data from host platform
    */
-  private requestInitialData() {
+  private requestFields(fieldIds: string[]) {
     const platformConfig = this.config?.config as PlatformFieldConfig | undefined;
-    const fieldIds = Array.from(
-      new Set([...Object.values(this.fieldMappings), ...(platformConfig?.requestedFields ?? [])]),
-    );
 
     if (fieldIds.length > 0) {
       window.parent.postMessage(
@@ -392,6 +401,8 @@ export class PlatformFieldAdapter extends BaseAdapter {
   }
 
   async disconnect(): Promise<void> {
+    clearInterval(this.refreshTimer);
+    this.refreshTimer = undefined;
     if (this.messageListener) {
       window.removeEventListener('message', this.messageListener);
       this.messageListener = null;

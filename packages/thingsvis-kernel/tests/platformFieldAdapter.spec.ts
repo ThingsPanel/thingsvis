@@ -23,6 +23,32 @@ describe('PlatformFieldAdapter write normalization', () => {
     vi.unstubAllGlobals();
   });
 
+  it('refreshes only the requested alarm fields and stops on disconnect', async () => {
+    vi.useFakeTimers();
+    const postMessage = vi.fn();
+    vi.stubGlobal('window', {
+      parent: { postMessage },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    const adapter = new PlatformFieldAdapter();
+    const source = makePlatformDataSource();
+    Object.assign(source.config, { refreshFields: ['device_alarm_color'] });
+    await adapter.connect(source);
+    expect(postMessage.mock.calls[0]?.[0].payload.fieldIds).toEqual([
+      'playback',
+      'device_alarm_color',
+    ]);
+    vi.advanceTimersByTime(8000);
+    expect(postMessage.mock.calls[1]?.[0].payload).toMatchObject({
+      deviceId: 'device-1',
+      fieldIds: ['device_alarm_color'],
+    });
+    await adapter.disconnect();
+    vi.advanceTimersByTime(8000);
+    expect(postMessage).toHaveBeenCalledTimes(2);
+  });
+
   it('unwraps legacy command values that contain duplicated method and params', async () => {
     vi.useFakeTimers();
     const postMessage = vi.fn();

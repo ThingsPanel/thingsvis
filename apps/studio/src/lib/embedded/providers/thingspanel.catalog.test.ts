@@ -69,13 +69,14 @@ describe('thingspanelCatalog', () => {
       (item) => item.id === 'thingspanel_current_device_alarm_history',
     );
 
-    expect(source?.url).toBe('{{ var.platformApiBaseUrl }}/alarm/info/history/device');
+    expect(source?.url).toBe('{{ var.platformApiBaseUrl }}/alarm/info/history');
+    expect(source?.params).toMatchObject({ device_id: '{{ var.deviceId }}', include_status: true });
   });
 
-  it('maps device alarm status responses without list rows', () => {
+  it('distinguishes device history rows, totals and active rules', () => {
     expect(
       runTransformation('thingspanel_current_device_alarm_history', {
-        data: { alarm: false },
+        data: { list: [], total: 0 },
       }),
     ).toMatchObject({
       device_alarm_active: false,
@@ -85,12 +86,21 @@ describe('thingspanelCatalog', () => {
 
     expect(
       runTransformation('thingspanel_current_device_alarm_history', {
-        data: { alarm: true },
+        data: {
+          list: [{ name: 'Temperature', alarm_status: 'N', create_at: '2026-01-01' }],
+          total: 27,
+          status: { alarm: true },
+        },
       }),
     ).toMatchObject({
       device_alarm_active: true,
-      device_alarm_rows: [],
-      device_alarm_total: 1,
+      device_alarm_rows: [{ title: 'Temperature · 已恢复', level: 'success', time: '2026-01-01' }],
+      device_alarm_total: 27,
     });
+    expect(
+      runTransformation('thingspanel_current_device_alarm_history', {
+        data: { list: [], total: 27 },
+      }).device_alarm_active,
+    ).toBeUndefined();
   });
 });

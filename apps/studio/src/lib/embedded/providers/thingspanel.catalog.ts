@@ -2,6 +2,17 @@ import type { EmbeddedProviderCatalog } from '../embedded-data-source';
 
 const zhEn = (zh: string, en: string) => ({ zh, en });
 
+export const DEVICE_ALARM_STATUS_FIELD_IDS = new Set([
+  'device_alarm_active',
+  'device_alarm_count',
+  'device_alarm_highest_level',
+  'device_alarm_color',
+  'device_alarm_rows',
+  'latest_device_alarm_title',
+  'latest_device_alarm_level',
+  'latest_device_alarm_time',
+]);
+
 export const thingspanelCatalog: EmbeddedProviderCatalog = {
   provider: 'thingspanel',
   runtimeDeviceFields: [
@@ -40,6 +51,16 @@ export const thingspanelCatalog: EmbeddedProviderCatalog = {
       label: zhEn('最高告警级别', 'Highest Alarm Level'),
       alias: zhEn('最高告警级别', 'Highest Alarm Level'),
       type: 'string',
+    },
+    {
+      id: 'device_alarm_color',
+      label: zhEn('告警颜色', 'Alarm Color'),
+      type: 'string',
+    },
+    {
+      id: 'device_alarm_rows',
+      label: zhEn('设备告警列表', 'Device Alarm List'),
+      type: 'array',
     },
     {
       id: 'latest_device_alarm_title',
@@ -351,8 +372,8 @@ return {
       id: 'thingspanel_current_device_alarm_history',
       group: 'current-device-history',
       label: zhEn('设备告警历史', 'Device Alarm History'),
-      url: '{{ var.platformApiBaseUrl }}/alarm/info/history/device',
-      params: { device_id: '{{ var.deviceId }}', page: 1, page_size: 10 },
+      url: '{{ var.platformApiBaseUrl }}/alarm/info/history',
+      params: { device_id: '{{ var.deviceId }}', page: 1, page_size: 10, include_status: true },
       fields: [
         {
           id: 'device_alarm_active',
@@ -379,19 +400,32 @@ const rows = Array.isArray(payload?.list)
     : Array.isArray(payload)
       ? payload
       : [];
-const alarmActive = Boolean(payload?.alarm ?? payload?.active ?? rows.length > 0);
+const total = Number(payload?.total ?? rows.length);
+let alarmActive = payload?.status?.alarm;
+// A partial history page cannot establish whether an older rule is still active.
+if (alarmActive === undefined && Array.isArray(payload?.list) && rows.length === total) {
+  const seen = new Set();
+  alarmActive = rows.some((row) => {
+    const key = JSON.stringify([row.alarm_config_id, row.scene_automation_id, row.group_id]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return ['H', 'M', 'L'].includes(row.alarm_status);
+  });
+}
 return {
   device_alarm_active: alarmActive,
   device_alarm_rows: rows.map((row) => ({
-    id: row?.id,
-    device_id: row?.device_id,
-    device_name: row?.device_name ?? row?.name ?? '',
-    level: row?.alarm_level ?? row?.level ?? '',
+    ...row,
+    device_name: row?.device_name ?? row?.alarm_device_list?.[0]?.name ?? '',
+    title: (row?.alarm_config_name || row?.name || '') + (row?.alarm_status === 'N' ? ' · 已恢复' : ''),
+    detail: row?.description || row?.content || '',
+    source: row?.alarm_device_list?.map((d) => d.name).join('、') ?? '',
+    level: ({ H: 'critical', M: 'warning', L: 'info', N: 'success' })[row?.alarm_status] ?? 'info',
     status: row?.alarm_status ?? row?.status ?? '',
-    message: row?.alarm_description ?? row?.alarm_message ?? row?.message ?? '',
-    time: row?.create_time ?? row?.created_at ?? row?.time ?? ''
+    message: row?.description || row?.content || row?.message || '',
+    time: row?.create_at ?? row?.create_time ?? row?.created_at ?? row?.time ?? ''
   })),
-  device_alarm_total: Number(payload?.total ?? (alarmActive ? Math.max(rows.length, 1) : rows.length) ?? 0)
+  device_alarm_total: total
 };
 `,
     },

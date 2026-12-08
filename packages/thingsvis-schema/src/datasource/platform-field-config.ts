@@ -24,6 +24,8 @@ export const PlatformFieldConfigSchema = z.object({
   fieldMappings: z.record(z.string()),
   // Optional explicit field request list for host-side lazy hydration.
   requestedFields: z.array(z.string()).optional(),
+  // Host-derived values that require a refresh between platform pushes.
+  refreshFields: z.array(z.string()).optional(),
   // Device context variable (injected at runtime)
   deviceContext: z.string().optional(), // e.g., '{{ctx.deviceId}}'
   // 绑定到的特定设备 ID (为支持大屏多设备看板扩展)
