@@ -3,7 +3,7 @@ export const metadata = {
   name: "告警列表",
   category: "custom",
   icon: "Bell",
-  version: "1.0.1",
+  version: "1.0.2",
   defaultSize: { width: 340, height: 280 },
   resizable: true,
   constraints: { minWidth: 220, minHeight: 140 },

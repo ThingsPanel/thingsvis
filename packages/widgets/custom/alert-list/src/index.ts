@@ -67,7 +67,7 @@ const SCROLL_SPEED_MAP: Record<string, number> = {
   fast: 1.2
 };
 
-function renderList(element: HTMLElement, props: Props, colors: WidgetColors): (() => void) | null {
+function renderList(element: HTMLElement, props: Props, colors: WidgetColors, locale?: string): (() => void) | null {
   const items = Array.isArray(props.items) ? props.items.slice(0, props.maxItems) : [];
   const titleColor = colors.textPrimary;
   const detailColor = colors.textSecondary;
@@ -88,7 +88,8 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors): (
   `;
 
   if (items.length === 0) {
-    const emptyText = "暂无告警";
+    const messages = (locale?.startsWith("zh") ? zh : en).runtime;
+    const emptyText = props.items === null ? messages.waiting : messages.empty;
     element.innerHTML = `
       <div style="
         width:100%;
@@ -298,31 +299,34 @@ export const Main = defineWidget({
   locales: { zh, en },
   schema: PropsSchema,
   sampleData: { items: SAMPLE_ITEMS },
+  previewDefaults: { items: [] },
   standaloneDefaults: { items: SAMPLE_ITEMS },
   controls,
-  render: (element: HTMLElement, props: Props) => {
+  render: (element: HTMLElement, props: Props, ctx) => {
     let currentProps = props;
+    let locale = ctx.locale;
     let colors = resolveWidgetColors(element);
     let cleanupScroll: (() => void) | null = null;
 
-    cleanupScroll = renderList(element, currentProps, colors);
+    cleanupScroll = renderList(element, currentProps, colors, locale);
 
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(() => {
         colors = resolveWidgetColors(element);
         if (cleanupScroll) { cleanupScroll(); cleanupScroll = null; }
-        cleanupScroll = renderList(element, currentProps, colors);
+        cleanupScroll = renderList(element, currentProps, colors, locale);
       });
       observer.observe(element);
     }
 
     return {
-      update: (nextProps: Props) => {
+      update: (nextProps: Props, nextCtx) => {
         currentProps = nextProps;
+        locale = nextCtx.locale;
         colors = resolveWidgetColors(element);
         if (cleanupScroll) { cleanupScroll(); cleanupScroll = null; }
-        cleanupScroll = renderList(element, currentProps, colors);
+        cleanupScroll = renderList(element, currentProps, colors, locale);
       },
       destroy: () => {
         if (cleanupScroll) { cleanupScroll(); cleanupScroll = null; }

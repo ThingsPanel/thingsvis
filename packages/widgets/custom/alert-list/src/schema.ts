@@ -25,7 +25,7 @@ export const SAMPLE_ITEMS = [
 ] as const;
 
 export const PropsSchema = z.object({
-  items: z.array(z.any()).default([]).describe("props.items"),
+  items: z.array(z.any()).nullable().default([]).describe("props.items"),
   maxItems: z.number().int().min(1).max(100).default(6).describe("props.maxItems"),
   autoScroll: z.boolean().default(true).describe("props.autoScroll"),
   scrollSpeed: z.enum(["slow", "normal", "fast"]).default("normal").describe("props.scrollSpeed"),

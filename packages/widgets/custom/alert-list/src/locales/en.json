@@ -1,4 +1,5 @@
 {
+  "runtime": { "waiting": "Waiting for device alarm data", "empty": "No alarms" },
   "editor": {
     "widgets": {
       "thingsvis-widget-custom-alert-list": {

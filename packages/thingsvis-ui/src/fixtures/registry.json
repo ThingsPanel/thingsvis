@@ -547,7 +547,7 @@
       "staticEntryUrl": "/widgets/custom/alert-list/dist/remoteEntry.js",
       "debugSource": "static",
       "exposedModule": "./Main",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "icon": "Bell",
       "name": "告警列表",
       "i18n": {

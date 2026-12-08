@@ -426,6 +426,19 @@ export class PropertyResolver {
             } else {
               setResolvedProp(resolvedProps, binding.targetProp, historyResolvedValue);
             }
+          } else if (
+            node.schemaRef.type === 'custom/alert-list' &&
+            binding.targetProp === 'items'
+          ) {
+            // A saved example or static list cannot describe the selected device while loading.
+            resolvedProps.items = null;
+          }
+          if (
+            node.schemaRef.type === 'basic/text' &&
+            binding.targetProp === 'text' &&
+            (resolvedProps.text == null || resolvedProps.text === '')
+          ) {
+            resolvedProps.text = '—';
           }
         }
       });

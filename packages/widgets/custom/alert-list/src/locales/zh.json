@@ -1,4 +1,5 @@
 {
+  "runtime": { "waiting": "等待设备告警数据", "empty": "暂无告警" },
   "editor": {
     "widgets": {
       "thingsvis-widget-custom-alert-list": {

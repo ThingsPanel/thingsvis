@@ -36,6 +36,30 @@ function makeNode(props: Record<string, any>, data?: any[]): NodeState {
 }
 
 describe('PropertyResolver', () => {
+  it('waits for bound device records without displaying old examples and renders a confirmed empty list', () => {
+    const node = makeNode({ items: [{ title: 'Example' }] }, [
+      { targetProp: 'items', expression: '{{ ds.device.data.device_alarm_rows }}' },
+    ]);
+    node.schemaRef.type = 'custom/alert-list';
+    expect(PropertyResolver.resolve(node, {}).items).toBeNull();
+    expect(
+      PropertyResolver.resolve(node, { device: { data: { device_alarm_rows: [] } } }).items,
+    ).toEqual([]);
+  });
+
+  it('keeps bound text readable while waiting and preserves a confirmed zero', () => {
+    const node = makeNode({}, [
+      { targetProp: 'text', expression: '{{ ds.device.data.device_alarm_count }}' },
+    ]);
+    node.schemaRef.type = 'basic/text';
+    expect(PropertyResolver.resolve(node, {}).text).toBe('—');
+    expect(
+      PropertyResolver.resolve(node, { device: { data: { device_alarm_count: 0 } } }).text,
+    ).toBe(0);
+    node.schemaRef.data = [];
+    expect(PropertyResolver.resolve(node, {}).text).toBeUndefined();
+  });
+
   // ── Static props ───────────────────────────────────────────────────────────
 
   describe('static props (no bindings)', () => {
