@@ -8,6 +8,7 @@
         "unknown": "No data",
         "noHistory": "No alarm history",
         "normal": "No active alarms",
+        "active": "Active alarm (unknown severity)",
         "info": "Low alarm",
         "warning": "Medium alarm",
         "critical": "Critical alarm"

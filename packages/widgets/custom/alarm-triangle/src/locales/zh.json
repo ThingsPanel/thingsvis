@@ -8,6 +8,7 @@
         "unknown": "无数据",
         "noHistory": "暂无触发记录",
         "normal": "无活动告警",
+        "active": "有告警（级别未知）",
         "info": "低级告警",
         "warning": "中级告警",
         "critical": "严重告警"

@@ -2,8 +2,11 @@ import { z } from 'zod';
 
 export const PropsSchema = z.object({
   level: z.string().default('unknown'),
+  active: z.union([z.boolean(), z.number(), z.string()]).nullish(),
+  useAlarmStatus: z.boolean().default(false),
   useLatest: z.boolean().default(false),
   criticalColor: z.string().default('#dc2626'),
+  activeColor: z.string().default('#dc2626'),
   warningColor: z.string().default('#eab308'),
   infoColor: z.string().default('#eab308'),
   normalColor: z.string().default('#16a34a'),

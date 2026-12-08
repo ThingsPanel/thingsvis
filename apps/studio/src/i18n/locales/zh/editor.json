@@ -359,12 +359,12 @@
         "chooseDevice": "请选择设备",
         "clearDevice": "清除告警绑定",
         "templateDevice": "当前模板设备",
-        "field": "告警字段",
-        "highest": "当前最高告警级别",
-        "latest": "最近一次触发的告警级别",
+        "display": "显示依据",
+        "current": "当前告警状态",
+        "latest": "最近一次触发的告警",
         "existingBinding": "已有自定义绑定",
-        "highestHint": "多条告警取未恢复的最高级别，全部恢复后显示无活动告警。",
-        "latestHint": "显示最近一次触发的级别，恢复后仍保留。"
+        "currentHint": "按当前告警状态变色",
+        "latestHint": "按最近一次触发的告警变色（恢复后保留）"
     },
     "binding": {
         "static": "静态",

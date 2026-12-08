@@ -2,6 +2,12 @@ import { useId, useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { DataBinding } from '@thingsvis/schema';
+import {
+  alarmTriangleFields,
+  getAlarmTriangleSource,
+  setAlarmTriangleSource,
+  type AlarmTriangleMode,
+} from '@thingsvis/kernel';
 import { Button } from '@/components/ui/button';
 import { TEMPLATE_DEVICE_ID } from '@/lib/embedded/hostDataSourcePolicy';
 import {
@@ -12,24 +18,12 @@ import {
 import { dataSourceManager } from '@/lib/store';
 import { usePlatformDeviceStore } from '@/lib/stores/platformDeviceStore';
 import { DeviceSelectorModal } from './DeviceSelectorModal';
-import {
-  getBinding,
-  makeFieldBindingExpression,
-  parseFieldBindingExpression,
-  removeBinding,
-  upsertBinding,
-} from './bindingStorage';
-
-const highest = 'device_alarm_highest_level';
-const latest = 'latest_device_alarm_level';
+import { getBinding } from './bindingStorage';
 
 type Props = {
   bindings?: DataBinding[];
   contextDeviceId?: string;
-  updateNode: (changes: {
-    props: { level: string; useLatest: boolean };
-    data: DataBinding[];
-  }) => void;
+  updateNode: (changes: ReturnType<typeof setAlarmTriangleSource>) => void;
 };
 
 export function AlarmLevelSourcePicker({ bindings, contextDeviceId, updateNode }: Props) {
@@ -40,13 +34,10 @@ export function AlarmLevelSourcePicker({ bindings, contextDeviceId, updateNode }
   const devices = usePlatformDeviceStore((state) => state.devices);
   const groups = usePlatformDeviceStore((state) => state.groups);
   const binding = getBinding(bindings, 'level');
-  const selection = binding && parseFieldBindingExpression(binding.expression);
-  const boundDeviceId = selection && parseDeviceDataSourceId(selection.dataSourceId);
+  const selection = getAlarmTriangleSource(bindings);
+  const boundDeviceId = selection && parseDeviceDataSourceId(selection.sourceId);
   const deviceId = boundDeviceId || contextDeviceId;
-  const field = selection?.fieldPath === latest ? latest : highest;
-  const isAlarmBinding = Boolean(
-    boundDeviceId && (selection?.fieldPath === highest || selection?.fieldPath === latest),
-  );
+  const mode = selection?.mode ?? 'current';
   const deviceName =
     devices.find((device) => device.deviceId === deviceId)?.deviceName ||
     (deviceId &&
@@ -54,23 +45,15 @@ export function AlarmLevelSourcePicker({ bindings, contextDeviceId, updateNode }
         .getAllConfigs()
         .find((source) => source.id === getDeviceDataSourceId(deviceId))?.name);
 
-  function bind(id: string, name: string | undefined, fieldPath: string) {
+  function bind(id: string, name: string | undefined, display: AlarmTriangleMode) {
     ensurePlatformDeviceDataSource({ deviceId: id, deviceName: name });
     const dataSourceId = getDeviceDataSourceId(id);
-    const levelBinding = {
-      targetProp: 'level',
-      dataSourcePath: `ds.${dataSourceId}.data`,
-      expression: makeFieldBindingExpression({ dataSourceId, fieldPath }),
-    };
-    updateNode({
-      props: { level: 'unknown', useLatest: fieldPath === latest },
-      data: upsertBinding(bindings, levelBinding),
-    });
+    updateNode(setAlarmTriangleSource(bindings, dataSourceId, display));
     if (window.parent !== window) {
       window.parent.postMessage(
         {
           type: 'thingsvis:requestFieldData',
-          payload: { dataSourceId, deviceId: id, fieldIds: [fieldPath] },
+          payload: { dataSourceId, deviceId: id, fieldIds: alarmTriangleFields[display] },
         },
         '*',
       );
@@ -90,7 +73,7 @@ export function AlarmLevelSourcePicker({ bindings, contextDeviceId, updateNode }
             variant="outline"
             className="h-8 w-full justify-start px-3"
             onClick={() =>
-              contextDeviceId ? bind(contextDeviceId, deviceName, field) : setOpen(true)
+              contextDeviceId ? bind(contextDeviceId, deviceName, mode) : setOpen(true)
             }
           >
             <span className="truncate">
@@ -106,12 +89,7 @@ export function AlarmLevelSourcePicker({ bindings, contextDeviceId, updateNode }
               size="icon"
               className="h-8 w-8 shrink-0"
               aria-label={t('alarmTriangle.clearDevice')}
-              onClick={() =>
-                updateNode({
-                  props: { level: 'unknown', useLatest: false },
-                  data: removeBinding(bindings, 'level'),
-                })
-              }
+              onClick={() => updateNode(setAlarmTriangleSource(bindings))}
             >
               <X className="h-4 w-4" />
             </Button>
@@ -126,34 +104,32 @@ export function AlarmLevelSourcePicker({ bindings, contextDeviceId, updateNode }
           onGroupChange={setGroupId}
           onGroupsLoaded={usePlatformDeviceStore.getState().setGroups}
           onDevicesLoaded={usePlatformDeviceStore.getState().setDevicesForGroup}
-          onSelect={(device) => bind(device.deviceId, device.deviceName, field)}
+          onSelect={(device) => bind(device.deviceId, device.deviceName, mode)}
         />
       </div>
-      <div className="space-y-1.5">
-        <label htmlFor={fieldId} className="text-sm font-medium text-muted-foreground">
-          {t('alarmTriangle.field')}
-        </label>
-        <select
-          id={fieldId}
-          value={binding && !isAlarmBinding ? '' : field}
-          disabled={!deviceId}
-          onChange={(event) => deviceId && bind(deviceId, deviceName, event.target.value)}
-          className="w-full h-8 px-2 text-sm rounded-md border border-input bg-background disabled:opacity-60"
-        >
-          {binding && !isAlarmBinding && (
-            <option disabled value="">
-              {t('alarmTriangle.existingBinding')}
-            </option>
-          )}
-          <option value={highest}>{t('alarmTriangle.highest')}</option>
-          <option value={latest}>{t('alarmTriangle.latest')}</option>
-        </select>
-        {isAlarmBinding && (
-          <p className="text-xs text-muted-foreground">
-            {t(field === latest ? 'alarmTriangle.latestHint' : 'alarmTriangle.highestHint')}
-          </p>
-        )}
-      </div>
+      {selection && deviceId ? (
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">{t(`alarmTriangle.${mode}Hint`)}</summary>
+          <label htmlFor={fieldId} className="mt-2 block">
+            {t('alarmTriangle.display')}
+          </label>
+          <select
+            id={fieldId}
+            value={mode}
+            onChange={(event) =>
+              bind(deviceId, deviceName, event.target.value === 'latest' ? 'latest' : 'current')
+            }
+            className="mt-1 h-8 w-full rounded-md border border-input bg-background px-2 text-sm"
+          >
+            <option value="current">{t('alarmTriangle.current')}</option>
+            <option value="latest">{t('alarmTriangle.latest')}</option>
+          </select>
+        </details>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          {t(binding ? 'alarmTriangle.existingBinding' : 'alarmTriangle.currentHint')}
+        </p>
+      )}
     </div>
   );
 }

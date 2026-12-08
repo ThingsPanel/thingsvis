@@ -54,7 +54,18 @@ describe('alarm triangle', () => {
       [true, latest],
     ] as const) {
       const fields = controls.groups.find((group) => group.showWhen?.value === useLatest)!.fields;
-      expect(fields.map((field) => field.path)).toEqual(Object.keys(palette));
+      expect(fields.map((field) => field.path)).toEqual(
+        useLatest
+          ? Object.keys(palette)
+          : [
+              'normalColor',
+              'infoColor',
+              'warningColor',
+              'criticalColor',
+              'activeColor',
+              'unknownColor',
+            ],
+      );
       expect(fields.every((field) => field.kind === 'color' && !field.binding?.enabled)).toBe(true);
       for (const [i, level] of ['', 'info', 'warning', 'critical', undefined].entries()) {
         widget.update({ props: { level, useLatest } });
@@ -68,6 +79,100 @@ describe('alarm triangle', () => {
     widget.update({ props: { level: 'info', useLatest: false } });
     expect(widget.element.querySelector('path')?.getAttribute('fill')).toBe(current.infoColor);
     widget.destroy();
+  });
+
+  it('lets the current device status decide before severity, including recovery and missing data', () => {
+    const widget = mountWidget(Main, {
+      locale: 'zh',
+      props: {
+        useAlarmStatus: true,
+        normalColor: '#102030',
+        infoColor: '#223344',
+        warningColor: '#334455',
+        criticalColor: '#445566',
+        activeColor: '#556677',
+        unknownColor: '#667788',
+      },
+    });
+    for (const [active, level, color, label] of [
+      [true, 'info', '#223344', '低级告警'],
+      [1, 'M', '#334455', '中级告警'],
+      ['1', 'critical', '#445566', '严重告警'],
+      [true, '', '#556677', '有告警（级别未知）'],
+      [1, 'N', '#556677', '有告警（级别未知）'],
+      [1, 'unexpected', '#556677', '有告警（级别未知）'],
+      [false, 'critical', '#102030', '无活动告警'],
+      [0, 'warning', '#102030', '无活动告警'],
+      ['0', '', '#102030', '无活动告警'],
+      [null, 'critical', '#667788', '无数据'],
+      [undefined, '', '#667788', '无数据'],
+      ['bad', 'H', '#667788', '无数据'],
+    ] as const) {
+      widget.update({ props: { active, level } });
+      expect(widget.element.querySelector('path')?.getAttribute('fill')).toBe(color);
+      expect(widget.element.querySelector('svg')?.getAttribute('aria-label')).toBe(label);
+    }
+    widget.destroy();
+  });
+
+  it.each(['device_alarm_active', 'device_alarm_highest_level', 'device_alarm_count'])(
+    'upgrades a saved %s binding to current status and severity from the same device',
+    (field) => {
+      const device = '__platform_pump-1__';
+      const other = { targetProp: 'opacity', expression: '{{ var.opacity }}' };
+      const upgraded = migrateAlarmTriangle({
+        id: 'old',
+        type: 'custom/alarm-triangle',
+        position: { x: 0, y: 0 },
+        props: { useLatest: true, level: 'critical', infoColor: '#123abc' },
+        data: [
+          other,
+          { targetProp: 'level', expression: '{{ ds.' + device + '.data["' + field + '"] }}' },
+        ],
+      });
+      expect(upgraded.props).toMatchObject({
+        useAlarmStatus: true,
+        useLatest: false,
+        level: 'unknown',
+        infoColor: '#123abc',
+      });
+      expect(upgraded.data?.map((b) => [b.targetProp, b.expression])).toEqual([
+        ['opacity', other.expression],
+        ['active', '{{ ds.__platform_pump-1__.data.device_alarm_active }}'],
+        ['level', '{{ ds.__platform_pump-1__.data.device_alarm_highest_level }}'],
+      ]);
+      expect(migrateAlarmTriangle(upgraded)).toBe(upgraded);
+    },
+  );
+
+  it('follows a saved historical binding even with stale flags and preserves custom colors and expressions', () => {
+    const saved = {
+      id: 'old',
+      type: 'custom/alarm-triangle',
+      position: { x: 0, y: 0 },
+      props: {
+        useLatest: false,
+        useAlarmStatus: true,
+        latestInfoColor: '#232323',
+        warningColor: '#abcdef',
+      },
+      data: [
+        {
+          targetProp: 'level',
+          expression: '{{ ds.__platform_pump__.data.latest_device_alarm_level }}',
+        },
+        { targetProp: 'active', expression: '{{ ds.__platform_pump__.data.device_alarm_active }}' },
+      ],
+    };
+    const normalized = migrateAlarmTriangle(saved);
+    expect(normalized.props).toMatchObject({
+      useLatest: true,
+      useAlarmStatus: false,
+      latestInfoColor: '#232323',
+    });
+    expect(normalized.data).toMatchObject([saved.data[0]!]);
+    const transformed = { ...saved, data: [{ ...saved.data[0]!, transform: 'return value;' }] };
+    expect(migrateAlarmTriangle(transformed)).toBe(transformed);
   });
 
   it('keeps the customized colors of a v1 dashboard when splitting the old warning state', () => {

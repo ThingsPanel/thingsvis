@@ -34,6 +34,10 @@ export const controls = createControlPanel()
         label: `${labels}.critical`,
         default: defaults.criticalColor,
       });
+      group.addColorPicker('activeColor', {
+        label: `${labels}.active`,
+        default: defaults.activeColor,
+      });
       group.addColorPicker('unknownColor', {
         label: `${labels}.unknown`,
         default: defaults.unknownColor,

@@ -120,6 +120,11 @@ export const createNodeSlice: StateCreator<
         // Using a schemaRef replacement with a pre-set snapshot would silently
         // discard any props/position/size changes made earlier in this same set call.
         target.schemaRef.data = changes.data as typeof target.schemaRef.data;
+        if (target.schemaRef.type === 'custom/alarm-triangle') {
+          const normalized = migrateAlarmTriangle(target.schemaRef);
+          target.schemaRef.props = normalized.props;
+          target.schemaRef.data = normalized.data;
+        }
       }
 
       if (changes.events !== undefined) {

@@ -9,7 +9,7 @@ import zh from './locales/zh.json';
 const trianglePath =
   'M21.4 6.5a3 3 0 0 1 5.2 0l18 31.2a3 3 0 0 1-2.6 4.5H6a3 3 0 0 1-2.6-4.5Z M24 15.75a2 2 0 0 0-2 2.1l.55 9.7a1.45 1.45 0 0 0 2.9 0l.55-9.7a2 2 0 0 0-2-2.1Z M24 31.75a2.25 2.25 0 1 0 0 4.5a2.25 2.25 0 1 0 0-4.5Z';
 
-function alarmState(level: unknown, useLatest: boolean) {
+function levelState(level: unknown, useLatest: boolean) {
   if (typeof level !== 'string') return 'unknown';
   // Both fields return an empty string on a successful read, with different meanings.
   if (level === '') return useLatest ? 'noHistory' : 'normal';
@@ -31,7 +31,29 @@ function alarmState(level: unknown, useLatest: boolean) {
   }
 }
 
+function alarmState(props: Props) {
+  const severity = levelState(props.level, props.useLatest);
+  if (!props.useAlarmStatus || props.useLatest) return severity;
+  switch (props.active) {
+    case 0:
+    case '0':
+    case false:
+    case 'false':
+      return 'normal';
+    case 1:
+    case '1':
+    case true:
+    case 'true':
+      return severity === 'critical' || severity === 'warning' || severity === 'info'
+        ? severity
+        : 'active';
+    default:
+      return 'unknown';
+  }
+}
+
 const latestColorKeys = {
+  active: 'activeColor',
   critical: 'latestCriticalColor',
   warning: 'latestWarningColor',
   info: 'latestInfoColor',
@@ -61,7 +83,7 @@ export const Main = defineWidget({
     element.replaceChildren(svg);
 
     function paint(next: Props, locale?: string) {
-      const state = alarmState(next.level, next.useLatest);
+      const state = alarmState(next);
       const labels = (locale?.startsWith('zh') ? zh : en).editor.widgets[
         'thingsvis-widget-custom-alarm-triangle'
       ];

@@ -45,6 +45,7 @@ describe('alarm level source picker', () => {
     const other = { targetProp: 'opacity', expression: '{{ var.opacity }}' };
     let saved: DataBinding[] = [other];
     let latest = false;
+    let current = false;
     function Editor() {
       const [bindings, setBindings] = useState(saved);
       return (
@@ -53,6 +54,7 @@ describe('alarm level source picker', () => {
           updateNode={(changes) => {
             saved = changes.data;
             latest = changes.props.useLatest;
+            current = changes.props.useAlarmStatus;
             setBindings(saved);
           }}
         />
@@ -60,7 +62,7 @@ describe('alarm level source picker', () => {
     }
     try {
       await act(async () => root.render(<Editor />));
-      expect(container.querySelector('select')?.disabled).toBe(true);
+      expect(container.querySelector('select')).toBeNull();
       await act(async () => container.querySelector('button')!.click());
       await act(async () =>
         Array.from(container.querySelectorAll('button'))
@@ -68,43 +70,53 @@ describe('alarm level source picker', () => {
           .click(),
       );
       const field = container.querySelector('select')!;
-      expect(Array.from(field.options, (option) => option.value)).toEqual([
-        'device_alarm_highest_level',
-        'latest_device_alarm_level',
+      expect(container.querySelector('details')?.open).toBe(false);
+      expect(container.querySelector('summary')?.textContent).toBe('alarmTriangle.currentHint');
+      expect(field.value).toBe('current');
+      expect(current).toBe(true);
+      expect(saved.map((b) => [b.targetProp, b.expression])).toEqual([
+        ['opacity', other.expression],
+        ['active', '{{ ds.__platform_pump-1__.data.device_alarm_active }}'],
+        ['level', '{{ ds.__platform_pump-1__.data.device_alarm_highest_level }}'],
       ]);
-      expect(field.value).toBe('device_alarm_highest_level');
-      expect(saved[1]?.expression).toBe(
-        '{{ ds.__platform_pump-1__.data.device_alarm_highest_level }}',
-      );
       expect(postMessage).toHaveBeenLastCalledWith(
         {
           type: 'thingsvis:requestFieldData',
           payload: {
             deviceId: 'pump-1',
             dataSourceId: '__platform_pump-1__',
-            fieldIds: ['device_alarm_highest_level'],
+            fieldIds: ['device_alarm_active', 'device_alarm_highest_level'],
           },
         },
         '*',
       );
       await act(async () => {
-        field.value = 'latest_device_alarm_level';
+        container.querySelector('summary')!.click();
+        field.value = 'latest';
         field.dispatchEvent(new Event('change', { bubbles: true }));
       });
       expect(latest).toBe(true);
+      expect(current).toBe(false);
       expect(saved.map((binding) => binding.expression)).toEqual([
         other.expression,
         '{{ ds.__platform_pump-1__.data.latest_device_alarm_level }}',
       ]);
       await act(async () => root.render(<Editor key="reopen" />));
-      expect(container.querySelector('select')?.value).toBe('latest_device_alarm_level');
+      expect(container.querySelector('select')?.value).toBe('latest');
+      await act(async () => {
+        const display = container.querySelector('select')!;
+        display.value = 'current';
+        display.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      expect(current).toBe(true);
+      expect(saved.map((b) => b.targetProp)).toEqual(['opacity', 'active', 'level']);
       await act(async () =>
         container
           .querySelector<HTMLButtonElement>('[aria-label="alarmTriangle.clearDevice"]')!
           .click(),
       );
       expect(saved).toEqual([other]);
-      expect(container.querySelector('select')?.disabled).toBe(true);
+      expect(container.querySelector('select')).toBeNull();
     } finally {
       await act(async () => root.unmount());
       if (parent) Object.defineProperty(window, 'parent', parent);
