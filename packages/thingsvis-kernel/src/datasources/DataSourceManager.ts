@@ -1,5 +1,5 @@
 import { DataSource, DataSourceType } from '@thingsvis/schema';
-import type { FieldMappingConfig } from '@thingsvis/schema';
+import type { FieldMappingConfig, PlatformFieldConfig } from '@thingsvis/schema';
 import { BaseAdapter, type WriteResult } from './BaseAdapter';
 import { KernelStore } from '../store/KernelStore';
 import { StaticAdapter } from './StaticAdapter';
@@ -487,6 +487,18 @@ export class DataSourceManager {
 
   public getConfig(id: string): DataSource | undefined {
     return this.configs.get(id);
+  }
+
+  public setPlatformRefreshFields(id: string, fields: string[]): void {
+    const source = this.configs.get(id);
+    const adapter = this.adapters.get(id);
+    if (source?.type !== 'PLATFORM_FIELD' || !(adapter instanceof PlatformFieldAdapter)) return;
+    const config = source.config as PlatformFieldConfig;
+    const previous = config.refreshFields ?? [];
+    if (previous.length === fields.length && fields.every((field) => previous.includes(field)))
+      return;
+    this.configs.set(id, { ...source, config: { ...config, refreshFields: fields } });
+    adapter.setRefreshFields(fields);
   }
 
   /**

@@ -1,5 +1,10 @@
 import { type DataBinding, type DataSource, type PlatformFieldConfig } from '@thingsvis/schema';
-import { alarmTriangleFields, getAlarmTriangleSource } from '@thingsvis/kernel';
+import {
+  alarmTriangleFields,
+  getAlarmTriangleSource,
+  type DataSourceManager,
+  type KernelState,
+} from '@thingsvis/kernel';
 import { DEVICE_ALARM_STATUS_FIELD_IDS } from './embedded/providers/thingspanel.catalog';
 
 const FIELD_BINDING_EXPR_RE = /\{\{\s*ds\.([^?.\s]+)\??\.data(?:\??\.([^}]+?))?\s*\}\}/g;
@@ -108,6 +113,42 @@ function normalizeBufferSize(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+function getRefreshFields(config: PlatformFieldConfig, requested?: Set<string>): string[] {
+  return [
+    ...(config.refreshFields ?? []).filter((id) => !DEVICE_ALARM_STATUS_FIELD_IDS.has(id)),
+    ...Array.from(requested ?? []).filter((id) => DEVICE_ALARM_STATUS_FIELD_IDS.has(id)),
+  ];
+}
+
+/** Reconcile all widgets sharing a device when a binding is edited, removed, or undone. */
+export function syncPlatformAlarmBindings(
+  manager: DataSourceManager,
+  nodes: KernelState['nodesById'],
+  previous?: KernelState['nodesById'],
+): void {
+  const current = Object.values(nodes);
+  // Moving a widget changes its schema, but does not change its data subscriptions.
+  if (
+    previous &&
+    current.length === Object.keys(previous).length &&
+    current.every(({ id, schemaRef }) => {
+      const before = previous[id]?.schemaRef;
+      return before && before.data === schemaRef.data && before.props === schemaRef.props;
+    })
+  )
+    return;
+
+  const requirements = collectPlatformBindingRequirements(current.map((node) => node.schemaRef));
+  for (const source of manager.getAllConfigs()) {
+    if (source.type !== 'PLATFORM_FIELD' || !isPlatformDataSourceId(source.id)) continue;
+    const fields = getRefreshFields(
+      source.config as PlatformFieldConfig,
+      requirements.get(source.id)?.requestedFields,
+    );
+    manager.setPlatformRefreshFields(source.id, fields);
+  }
+}
+
 export function augmentPlatformDataSourcesForNodes(
   dataSources: DataSource[],
   nodes: Array<Record<string, unknown>>,
@@ -138,12 +179,7 @@ export function augmentPlatformDataSourcesForNodes(
     const nextBufferSize = requirement.needsHistory
       ? Math.max(existingBufferSize, inferredBufferSize)
       : existingBufferSize;
-    const refreshFields = [
-      ...(baseConfig.refreshFields ?? []).filter((id) => !DEVICE_ALARM_STATUS_FIELD_IDS.has(id)),
-      ...Array.from(requirement.requestedFields).filter((id) =>
-        DEVICE_ALARM_STATUS_FIELD_IDS.has(id),
-      ),
-    ];
+    const refreshFields = getRefreshFields(baseConfig, requirement.requestedFields);
 
     nextById.set(dataSourceId, {
       ...(baseDataSource ?? {

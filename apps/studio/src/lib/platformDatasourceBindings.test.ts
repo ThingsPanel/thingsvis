@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DataSource } from '@thingsvis/schema';
+import { createKernelStore, DataSourceManager } from '@thingsvis/kernel';
 import {
   augmentPlatformDataSourcesForNodes,
   collectPlatformBindingRequirements,
   DEFAULT_HISTORY_BUFFER_SIZE,
+  syncPlatformAlarmBindings,
 } from './platformDatasourceBindings';
 
 function createPlatformDataSource(id: string, config: Record<string, unknown> = {}): DataSource {
@@ -22,6 +24,61 @@ function createPlatformDataSource(id: string, config: Record<string, unknown> = 
 }
 
 describe('platformDatasourceBindings', () => {
+  it('refreshes newly bound fields until the last widget releases them, preserving cached telemetry', async () => {
+    vi.useFakeTimers();
+    const post = vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
+    const manager = new DataSourceManager();
+    const store = createKernelStore();
+    const source = createPlatformDataSource('__platform_dev-1__', { deviceId: 'dev-1' });
+    const bind = (field: string) => [
+      { targetProp: 'text', expression: '{{ ds.' + source.id + '.data.' + field + ' }}' },
+    ];
+    const status = 'device_alarm_active';
+    const title = 'latest_device_alarm_title';
+    try {
+      await manager.registerDataSource(source, false);
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: {
+            type: 'tv:platform-data',
+            payload: { dataSourceId: source.id, fields: { voltage: 220 } },
+          },
+        }),
+      );
+      const nodes = store.getState();
+      nodes.addNodes(
+        ['a', 'b'].map((id) => ({
+          id,
+          type: 'basic/text',
+          position: { x: 0, y: 0 },
+          data: bind(status),
+        })),
+      );
+      const before = store.getState().nodesById;
+      syncPlatformAlarmBindings(manager, before);
+      nodes.updateNode('a', { data: bind(title) });
+      syncPlatformAlarmBindings(manager, store.getState().nodesById, before);
+      vi.advanceTimersByTime(8000);
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(post.mock.calls[0]?.[0].payload.fieldIds).toEqual([title, status]);
+      expect(manager.getAdapter(source.id)?.getData()).toEqual({ voltage: 220 });
+
+      nodes.removeNodes(['a']);
+      syncPlatformAlarmBindings(manager, store.getState().nodesById);
+      vi.advanceTimersByTime(8000);
+      expect(post.mock.calls[1]?.[0].payload.fieldIds).toEqual([status]);
+      nodes.removeNodes(['b']);
+      syncPlatformAlarmBindings(manager, store.getState().nodesById);
+      vi.advanceTimersByTime(8000);
+      expect(post).toHaveBeenCalledTimes(2);
+      expect(manager.getConfig(source.id)?.config).toMatchObject({ refreshFields: [] });
+    } finally {
+      await manager.clearRuntimeDataSources();
+      post.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it.each(['device_alarm_active', 'device_alarm_highest_level'])(
     'subscribes to live state and severity when an old triangle saved only %s',
     (field) => {

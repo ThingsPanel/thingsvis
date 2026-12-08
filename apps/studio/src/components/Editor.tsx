@@ -10,7 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { useSyncExternalStore } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useProject } from '@/contexts/ProjectContext';
-import { store } from '../lib/store';
+import { dataSourceManager, store } from '../lib/store';
+import { syncPlatformAlarmBindings } from '../lib/platformDatasourceBindings';
 import type { KernelState, KernelStore } from '@thingsvis/kernel';
 import { validateCanvasTheme, type NodeSchemaType } from '@thingsvis/schema';
 
@@ -330,6 +331,24 @@ const Editor = React.forwardRef<EditorHandle, EditorProps>(function Editor(props
     currentProject,
     switchProject,
   });
+
+  const previousBindingNodes = useRef<KernelState['nodesById'] | undefined>(undefined);
+  useEffect(() => {
+    if (
+      isBootstrapping ||
+      !embedVisibility.isEmbedded ||
+      resolveEditorServiceConfig().provider !== 'thingspanel'
+    ) {
+      previousBindingNodes.current = undefined;
+      return;
+    }
+    syncPlatformAlarmBindings(
+      dataSourceManager,
+      kernelState.nodesById,
+      previousBindingNodes.current,
+    );
+    previousBindingNodes.current = kernelState.nodesById;
+  }, [isBootstrapping, embedVisibility.isEmbedded, kernelState.nodesById]);
 
   const isWidgetMode =
     props.isWidgetMode ??

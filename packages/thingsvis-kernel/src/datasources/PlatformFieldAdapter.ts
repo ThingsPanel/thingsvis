@@ -14,6 +14,7 @@ export class PlatformFieldAdapter extends BaseAdapter {
   private dataBuffers: Map<string, Array<{ value: unknown; ts: number }>> = new Map();
   private historyBufferLimits: Map<string, number> = new Map();
   private messageListener: ((event: MessageEvent) => void) | null = null;
+  private refreshFields?: string[];
   private refreshTimer?: ReturnType<typeof setInterval>;
   private pendingWrites = new Map<
     string,
@@ -39,7 +40,8 @@ export class PlatformFieldAdapter extends BaseAdapter {
     this.subscribeToHostData();
 
     // Request initial data from host
-    const refreshFields = platformConfig.refreshFields ?? [];
+    const refreshFields = this.refreshFields ?? platformConfig.refreshFields ?? [];
+    this.setRefreshFields(refreshFields);
     this.requestFields([
       ...new Set([
         ...Object.values(this.fieldMappings),
@@ -47,8 +49,17 @@ export class PlatformFieldAdapter extends BaseAdapter {
         ...refreshFields,
       ]),
     ]);
-    if (refreshFields.length) {
-      this.refreshTimer = setInterval(() => this.requestFields(refreshFields), 8000);
+  }
+
+  /** Update a live subscription without disconnecting or clearing cached device data. */
+  public setRefreshFields(fields: string[]): void {
+    this.refreshFields = fields;
+    if (!this.messageListener) return;
+    if (fields.length && !this.refreshTimer) {
+      this.refreshTimer = setInterval(() => this.requestFields(this.refreshFields ?? []), 8000);
+    } else if (!fields.length) {
+      clearInterval(this.refreshTimer);
+      this.refreshTimer = undefined;
     }
   }
 
@@ -403,6 +414,7 @@ export class PlatformFieldAdapter extends BaseAdapter {
   async disconnect(): Promise<void> {
     clearInterval(this.refreshTimer);
     this.refreshTimer = undefined;
+    this.refreshFields = undefined;
     if (this.messageListener) {
       window.removeEventListener('message', this.messageListener);
       this.messageListener = null;
