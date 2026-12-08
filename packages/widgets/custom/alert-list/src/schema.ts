@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const DEFAULT_ITEMS = [
+export const SAMPLE_ITEMS = [
   {
     level: "critical",
     title: "冷水机组 #02 温度异常",
@@ -25,7 +25,7 @@ const DEFAULT_ITEMS = [
 ] as const;
 
 export const PropsSchema = z.object({
-  items: z.array(z.any()).default(() => DEFAULT_ITEMS.map((item) => ({ ...item }))).describe("props.items"),
+  items: z.array(z.any()).default([]).describe("props.items"),
   maxItems: z.number().int().min(1).max(100).default(6).describe("props.maxItems"),
   autoScroll: z.boolean().default(true).describe("props.autoScroll"),
   scrollSpeed: z.enum(["slow", "normal", "fast"]).default("normal").describe("props.scrollSpeed"),

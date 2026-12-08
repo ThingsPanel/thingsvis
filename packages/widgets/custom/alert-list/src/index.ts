@@ -1,7 +1,7 @@
 import { defineWidget, resolveWidgetColors, type WidgetColors } from "@thingsvis/widget-sdk";
 import { controls } from "./controls";
 import { metadata } from "./metadata";
-import { PropsSchema, type Props } from "./schema";
+import { PropsSchema, SAMPLE_ITEMS, type Props } from "./schema";
 import zh from "./locales/zh.json";
 import en from "./locales/en.json";
 
@@ -297,6 +297,8 @@ export const Main = defineWidget({
   resizable: metadata.resizable,
   locales: { zh, en },
   schema: PropsSchema,
+  sampleData: { items: SAMPLE_ITEMS },
+  standaloneDefaults: { items: SAMPLE_ITEMS },
   controls,
   render: (element: HTMLElement, props: Props) => {
     let currentProps = props;
