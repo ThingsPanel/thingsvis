@@ -9,26 +9,36 @@ import zh from './locales/zh.json';
 const trianglePath =
   'M21.4 6.5a3 3 0 0 1 5.2 0l18 31.2a3 3 0 0 1-2.6 4.5H6a3 3 0 0 1-2.6-4.5Z M24 15.75a2 2 0 0 0-2 2.1l.55 9.7a1.45 1.45 0 0 0 2.9 0l.55-9.7a2 2 0 0 0-2-2.1Z M24 31.75a2.25 2.25 0 1 0 0 4.5a2.25 2.25 0 1 0 0-4.5Z';
 
-function alarmState(level: unknown): 'critical' | 'warning' | 'normal' | 'unknown' {
+function alarmState(level: unknown, useLatest: boolean) {
   if (typeof level !== 'string') return 'unknown';
-  // ThingsPanel's highest active level is an empty string after the last recovery.
-  if (level === '') return 'normal';
+  // Both fields return an empty string on a successful read, with different meanings.
+  if (level === '') return useLatest ? 'noHistory' : 'normal';
   switch (level.trim().toLowerCase()) {
     case 'h':
     case 'critical':
       return 'critical';
     case 'm':
-    case 'l':
     case 'warning':
-    case 'info':
       return 'warning';
+    case 'l':
+    case 'info':
+      return 'info';
     case 'n':
     case 'normal':
-      return 'normal';
+      return useLatest ? 'noHistory' : 'normal';
     default:
       return 'unknown';
   }
 }
+
+const latestColorKeys = {
+  critical: 'latestCriticalColor',
+  warning: 'latestWarningColor',
+  info: 'latestInfoColor',
+  noHistory: 'noHistoryColor',
+  normal: 'normalColor',
+  unknown: 'latestUnknownColor',
+} as const;
 
 export const Main = defineWidget({
   ...metadata,
@@ -51,14 +61,14 @@ export const Main = defineWidget({
     element.replaceChildren(svg);
 
     function paint(next: Props, locale?: string) {
-      const state = alarmState(next.level);
+      const state = alarmState(next.level, next.useLatest);
       const labels = (locale?.startsWith('zh') ? zh : en).editor.widgets[
         'thingsvis-widget-custom-alarm-triangle'
       ];
       title.textContent = labels[state];
       svg.setAttribute('aria-label', labels[state]);
-      const color = state === 'unknown' ? '#94a3b8' : next[`${state}Color`];
-      path.setAttribute('fill', color);
+      const colorKey = next.useLatest ? latestColorKeys[state] : (`${state}Color` as const);
+      path.setAttribute('fill', next[colorKey]);
     }
 
     paint(props, context.locale);

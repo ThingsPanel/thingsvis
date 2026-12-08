@@ -4,9 +4,12 @@
       "thingsvis-widget-custom-alarm-triangle": {
         "name": "Alarm Triangle",
         "level": "Alarm level",
-        "unknown": "Awaiting alarm data",
-        "normal": "Normal",
-        "warning": "Warning",
+        "colors": "Icon colors by state",
+        "unknown": "No data",
+        "noHistory": "No alarm history",
+        "normal": "No active alarms",
+        "info": "Low alarm",
+        "warning": "Medium alarm",
         "critical": "Critical alarm"
       }
     }

@@ -31,6 +31,8 @@ import { syncShapeStylePatch } from '@/lib/shapeStyleSync';
 import { resolveControlText } from '@/lib/i18n/controlText';
 import { extractDefaults } from '@/lib/registry/schemaUtils';
 import ControlFieldRow from './ControlFieldRow';
+import { AlarmLevelSourcePicker } from './AlarmLevelSourcePicker';
+import { TEMPLATE_DEVICE_ID } from '@/lib/embedded/hostDataSourcePolicy';
 import { BaseStylePanel } from './BaseStylePanel';
 import { preserveFreePipeLocalRouteOnResize } from '../../../../../packages/widgets/industrial/pipe/src/routeWorld';
 
@@ -507,9 +509,19 @@ export default function PropsPanel({ nodeId, kernelStore, onUserEdit }: Props) {
   const renderControlsPanel = () => {
     if (!controls) return null;
 
-    const defaultOpenGroups = controls.groups
-      .filter((group) => group.expanded !== false)
-      .map((group) => group.id);
+    const isAlarmTriangle = componentType === 'custom/alarm-triangle';
+    const layoutControls = (
+      <>
+        {renderGeometry()}
+        {!hideBaseStylePanel && (
+          <BaseStylePanel
+            baseStyle={schema.baseStyle || {}}
+            onChange={(baseStyle) => updateNode({ baseStyle })}
+            hideBorderRadius={componentType === 'basic/circle'}
+          />
+        )}
+      </>
+    );
 
     return (
       <Tabs defaultValue="style" className="w-full">
@@ -523,15 +535,7 @@ export default function PropsPanel({ nodeId, kernelStore, onUserEdit }: Props) {
         </TabsList>
 
         <TabsContent value="style" className="space-y-4">
-          {renderGeometry()}
-
-          {!hideBaseStylePanel ? (
-            <BaseStylePanel
-              baseStyle={schema.baseStyle || {}}
-              onChange={(baseStyle) => updateNode({ baseStyle })}
-              hideBorderRadius={componentType === 'basic/circle'}
-            />
-          ) : null}
+          {!isAlarmTriangle && layoutControls}
 
           <div className="w-full space-y-4 pb-4">
             {controls.groups.map((group) => {
@@ -546,30 +550,50 @@ export default function PropsPanel({ nodeId, kernelStore, onUserEdit }: Props) {
                     {resolveControlText(group.label ?? group.id, locale, t)}
                   </h3>
                   <div className="space-y-3">
-                    {visibleFields.map((field) => (
-                      <ControlFieldRow
-                        key={field.path}
-                        kernelStore={kernelStore}
-                        nodeId={nodeId}
-                        componentType={componentType}
-                        field={field}
-                        propsValue={getEffectivePropForPanel(
-                          schema.props as Record<string, unknown> | undefined,
-                          field.path,
-                          propsSchemaDefaults,
-                        )}
-                        bindings={schema.data}
-                        currentSize={schema.size}
-                        currentPosition={schema.position}
-                        updateNode={updateNode}
-                      />
-                    ))}
+                    {visibleFields.map((field) =>
+                      isAlarmTriangle &&
+                      field.path === 'level' &&
+                      showEmbeddedHostUi &&
+                      serviceConfig.provider === 'thingspanel' ? (
+                        <AlarmLevelSourcePicker
+                          key={nodeId}
+                          bindings={schema.data}
+                          contextDeviceId={
+                            serviceConfig.context === 'device-template'
+                              ? TEMPLATE_DEVICE_ID
+                              : serviceConfig.context === 'current-device' &&
+                                  typeof state.variableValues.deviceId === 'string'
+                                ? state.variableValues.deviceId
+                                : undefined
+                          }
+                          updateNode={updateNode}
+                        />
+                      ) : (
+                        <ControlFieldRow
+                          key={field.path}
+                          kernelStore={kernelStore}
+                          nodeId={nodeId}
+                          componentType={componentType}
+                          field={field}
+                          propsValue={getEffectivePropForPanel(
+                            schema.props as Record<string, unknown> | undefined,
+                            field.path,
+                            propsSchemaDefaults,
+                          )}
+                          bindings={schema.data}
+                          currentSize={schema.size}
+                          currentPosition={schema.position}
+                          updateNode={updateNode}
+                        />
+                      ),
+                    )}
                   </div>
                 </div>
               );
             })}
           </div>
 
+          {isAlarmTriangle && layoutControls}
           {widgetError && <p className="text-xs text-muted-foreground px-1">{widgetError}</p>}
         </TabsContent>
 

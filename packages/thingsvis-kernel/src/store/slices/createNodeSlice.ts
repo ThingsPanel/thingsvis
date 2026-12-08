@@ -1,6 +1,7 @@
 import type { StateCreator } from 'zustand/vanilla';
 import type { KernelState, KernelActions, NodeState } from '../types';
 import type { NodeSchemaType } from '@thingsvis/schema';
+import { migrateAlarmTriangle } from '../migrateAlarmTriangle';
 
 export type NodeSliceState = {
   nodesById: Record<string, NodeState>;
@@ -33,7 +34,7 @@ export const createNodeSlice: StateCreator<
         const existing = state.nodesById[node.id];
         state.nodesById[node.id] = {
           id: node.id,
-          schemaRef: node,
+          schemaRef: migrateAlarmTriangle(node),
           visible: existing?.visible ?? true,
           locked: existing?.locked ?? false,
           runtimeData: existing?.runtimeData,

@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { WandSparkles } from 'lucide-react';
 import { transformationUtils, type KernelStore } from '@thingsvis/kernel';
 import { useDataSourceRegistry } from '@thingsvis/ui';
-import { DEFAULT_PLATFORM_FIELD_CONFIG } from '@thingsvis/schema';
+import {
+  ensurePlatformDeviceDataSource,
+  getDeviceDataSourceId,
+  parseDeviceDataSourceId,
+} from '@/lib/embedded/platformDeviceDataSource';
 import { dataSourceManager } from '@/lib/store';
 import {
   usePlatformDeviceStore,
@@ -223,15 +227,6 @@ function FoldablePreviewText({
   );
 }
 
-function getDeviceDataSourceId(deviceId: string): string {
-  return `__platform_${deviceId}__`;
-}
-
-function parseDeviceDataSourceId(dataSourceId: string): string | null {
-  const match = /^__platform_(.+)__$/.exec(dataSourceId);
-  return match?.[1] ?? null;
-}
-
 const pendingEmbeddedDeviceRequests = new Set<string>();
 const pendingEmbeddedFieldRequests = new Map<
   string,
@@ -430,52 +425,6 @@ function getStaticFieldWritable(field: unknown): boolean | undefined {
     if (normalized.includes('ro') || normalized.includes('read')) return false;
   }
   return undefined;
-}
-
-function ensurePlatformDeviceDataSource(device: { deviceId: string; deviceName?: string }): void {
-  const dataSourceId = getDeviceDataSourceId(device.deviceId);
-  const existing = dataSourceManager.getAllConfigs().find((config) => config.id === dataSourceId);
-  const nextName = device.deviceName || `Device ${device.deviceId}`;
-  if (existing) {
-    if (existing.name === nextName) return;
-    dataSourceManager
-      .registerDataSource({ ...existing, name: nextName }, false)
-      .catch((error) =>
-        console.warn('[FieldPicker] Failed to update device data source name', error),
-      );
-    return;
-  }
-
-  const inheritedBufferSize = Math.max(
-    0,
-    ...dataSourceManager
-      .getAllConfigs()
-      .filter((config) => parseDeviceDataSourceId(config.id) !== null)
-      .map((config) => {
-        const bufferSize = (config.config as { bufferSize?: unknown } | undefined)?.bufferSize;
-        return typeof bufferSize === 'number' && Number.isFinite(bufferSize) ? bufferSize : 0;
-      }),
-  );
-
-  dataSourceManager
-    .registerDataSource(
-      {
-        id: dataSourceId,
-        name: nextName,
-        type: 'PLATFORM_FIELD',
-        config: {
-          ...DEFAULT_PLATFORM_FIELD_CONFIG,
-          source: 'platform',
-          deviceId: device.deviceId,
-          bufferSize: inheritedBufferSize,
-          requestedFields: [],
-        },
-      },
-      false,
-    )
-    .catch((error) => {
-      console.warn('[FieldPicker] Failed to register device data source', error);
-    });
 }
 
 function ensurePlatformStatDataSource(source: PlatformStatSource): void {

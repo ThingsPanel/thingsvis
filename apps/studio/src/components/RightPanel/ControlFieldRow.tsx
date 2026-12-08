@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { KernelStore, KernelState } from '@thingsvis/kernel';
 import type { ControlField, ControlOption, DataBinding } from '@thingsvis/schema';
@@ -499,6 +506,7 @@ export function ControlFieldRow({
   updateNode,
 }: Props) {
   const { t, i18n } = useTranslation('editor');
+  const inputId = useId();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const modes = useMemo(() => allowedModes(field), [field]);
 
@@ -670,10 +678,17 @@ export function ControlFieldRow({
   }, [componentType, field.path, fieldSelection, kernelStore, nodeId, updateNode]);
 
   return (
-    <div className="space-y-1.5 relative group/field">
+    <div
+      className={
+        componentType === 'custom/alarm-triangle' && field.kind === 'color'
+          ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-2'
+          : 'space-y-1.5 relative group/field'
+      }
+    >
       {field.kind !== 'timeSeriesConfig' && (
         <div className="flex items-center justify-between gap-2">
           <label
+            htmlFor={field.kind === 'color' ? inputId : undefined}
             className={`text-sm font-medium text-muted-foreground truncate flex-1${fieldDescription ? ' cursor-help' : ''}`}
             title={labelHoverTitle}
           >
@@ -763,6 +778,8 @@ export function ControlFieldRow({
 
             {field.kind === 'color' && (
               <ColorInput
+                id={inputId}
+                label={fieldLabel}
                 value={typeof propsValue === 'string' ? propsValue : ''}
                 onChange={(v) => setStatic(v)}
               />

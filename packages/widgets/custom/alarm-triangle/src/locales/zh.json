@@ -4,9 +4,12 @@
       "thingsvis-widget-custom-alarm-triangle": {
         "name": "告警三角",
         "level": "告警级别",
-        "unknown": "待接入数据",
-        "normal": "正常",
-        "warning": "预警",
+        "colors": "各状态的图标颜色",
+        "unknown": "无数据",
+        "noHistory": "暂无触发记录",
+        "normal": "无活动告警",
+        "info": "低级告警",
+        "warning": "中级告警",
         "critical": "严重告警"
       }
     }

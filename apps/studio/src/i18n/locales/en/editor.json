@@ -361,6 +361,18 @@
             "shadowBlur": "Shadow Blur"
         }
     },
+    "alarmTriangle": {
+        "device": "Alarm device",
+        "chooseDevice": "Select a device",
+        "clearDevice": "Clear alarm binding",
+        "templateDevice": "Current template device",
+        "field": "Alarm field",
+        "highest": "Highest active alarm level",
+        "latest": "Most recently triggered alarm level",
+        "existingBinding": "Existing custom binding",
+        "highestHint": "Shows the highest active alarm level until all alarms have cleared.",
+        "latestHint": "Keeps the most recently triggered alarm level after recovery."
+    },
     "binding": {
         "static": "static",
         "field": "Field",

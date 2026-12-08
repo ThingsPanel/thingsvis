@@ -2,6 +2,7 @@ import type { StateCreator } from 'zustand/vanilla';
 import type { KernelState, KernelActions, NodeState, LayerGroup } from '../types';
 import type { NodeSchemaType, IPage } from '@thingsvis/schema';
 import { GridSettingsSchema, PageSchema } from '@thingsvis/schema';
+import { migrateAlarmTriangle } from '../migrateAlarmTriangle';
 import { defaultCanvas } from './createCanvasSlice';
 import { CANVAS_DEFAULT_WIDTH, CANVAS_DEFAULT_HEIGHT } from '../../constants/default';
 
@@ -140,7 +141,7 @@ export const createPageSlice: StateCreator<
     nodes.forEach((node: NodeSchemaType) => {
       nodesById[node.id] = {
         id: node.id,
-        schemaRef: node,
+        schemaRef: migrateAlarmTriangle(node),
         visible: true,
         locked: false,
       };

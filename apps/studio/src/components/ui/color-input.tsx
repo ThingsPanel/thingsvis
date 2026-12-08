@@ -20,6 +20,8 @@ const CHECKERBOARD_STYLE: React.CSSProperties = {
 };
 
 export interface ColorInputProps {
+  id?: string;
+  label?: string;
   /** Current CSS color string: '#rrggbb', 'rgba(...)', 'transparent', or '' */
   value: string;
   onChange: (value: string) => void;
@@ -41,7 +43,14 @@ function toSwatchHex(value: string): string {
   return '#000000';
 }
 
-export function ColorInput({ value, onChange, placeholder, className }: ColorInputProps) {
+export function ColorInput({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  className,
+}: ColorInputProps) {
   const isTransparent = value === 'transparent' || value === '';
 
   return (
@@ -63,6 +72,8 @@ export function ColorInput({ value, onChange, placeholder, className }: ColorInp
 
       {/* Native color swatch — decorative only for non-hex values */}
       <input
+        id={id}
+        aria-label={label}
         type="color"
         value={toSwatchHex(value)}
         onChange={(e) => onChange(e.target.value)}
@@ -71,6 +82,7 @@ export function ColorInput({ value, onChange, placeholder, className }: ColorInp
 
       {/* Free-text input */}
       <input
+        aria-label={label}
         value={isTransparent ? '' : (value ?? '')}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder ?? 'TRANSPARENT/HEX/RGBA'}
