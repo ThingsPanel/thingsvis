@@ -510,18 +510,6 @@ export default function PropsPanel({ nodeId, kernelStore, onUserEdit }: Props) {
     if (!controls) return null;
 
     const isAlarmTriangle = componentType === 'custom/alarm-triangle';
-    const layoutControls = (
-      <>
-        {renderGeometry()}
-        {!hideBaseStylePanel && (
-          <BaseStylePanel
-            baseStyle={schema.baseStyle || {}}
-            onChange={(baseStyle) => updateNode({ baseStyle })}
-            hideBorderRadius={componentType === 'basic/circle'}
-          />
-        )}
-      </>
-    );
 
     return (
       <Tabs defaultValue="style" className="w-full">
@@ -535,7 +523,14 @@ export default function PropsPanel({ nodeId, kernelStore, onUserEdit }: Props) {
         </TabsList>
 
         <TabsContent value="style" className="space-y-4">
-          {!isAlarmTriangle && layoutControls}
+          {renderGeometry()}
+          {!hideBaseStylePanel && (
+            <BaseStylePanel
+              baseStyle={schema.baseStyle || {}}
+              onChange={(baseStyle) => updateNode({ baseStyle })}
+              hideBorderRadius={componentType === 'basic/circle'}
+            />
+          )}
 
           <div className="w-full space-y-4 pb-4">
             {controls.groups.map((group) => {
@@ -593,7 +588,6 @@ export default function PropsPanel({ nodeId, kernelStore, onUserEdit }: Props) {
             })}
           </div>
 
-          {isAlarmTriangle && layoutControls}
           {widgetError && <p className="text-xs text-muted-foreground px-1">{widgetError}</p>}
         </TabsContent>
 
