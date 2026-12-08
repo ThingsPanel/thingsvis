@@ -523,7 +523,7 @@
       "staticEntryUrl": "/widgets/custom/alarm-triangle/dist/remoteEntry.js",
       "debugSource": "static",
       "exposedModule": "./Main",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "icon": "TriangleAlert",
       "name": "告警三角",
       "i18n": {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const PropsSchema = z.object({
-  level: z.string().default('unknown'),
+  level: z.union([z.string(), z.number(), z.boolean()]).nullish().default('unknown'),
   active: z.union([z.boolean(), z.number(), z.string()]).nullish(),
   useAlarmStatus: z.boolean().default(false),
   useLatest: z.boolean().default(false),

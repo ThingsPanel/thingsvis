@@ -3,7 +3,7 @@ export const metadata = {
   name: '告警三角',
   category: 'custom',
   icon: 'TriangleAlert',
-  version: '1.2.0',
+  version: '1.2.1',
   defaultSize: { width: 64, height: 64 },
   constraints: { minWidth: 16, minHeight: 16 },
   resizable: true,

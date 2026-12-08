@@ -7,7 +7,13 @@ export const alarmTriangleFields = { current: [activeField, severityField], late
 export type AlarmTriangleMode = keyof typeof alarmTriangleFields;
 
 function readDeviceField(binding?: DataBinding) {
-  if (!binding || binding.transform?.trim() || binding.historyConfig) return;
+  if (
+    !binding ||
+    typeof binding.expression !== 'string' ||
+    binding.transform?.trim() ||
+    binding.historyConfig
+  )
+    return;
   const match =
     /^\{\{\s*ds\.(__platform_[^.\s]+__)\.data(?:\.(\w+)|\[['"](\w+)['"]\])\s*\}\}$/.exec(
       binding.expression.trim(),

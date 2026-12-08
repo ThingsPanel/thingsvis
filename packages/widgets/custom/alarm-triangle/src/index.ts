@@ -31,10 +31,8 @@ function levelState(level: unknown, useLatest: boolean) {
   }
 }
 
-function alarmState(props: Props) {
-  const severity = levelState(props.level, props.useLatest);
-  if (!props.useAlarmStatus || props.useLatest) return severity;
-  switch (props.active) {
+function activeState(value: unknown) {
+  switch (value) {
     case 0:
     case '0':
     case false:
@@ -44,12 +42,24 @@ function alarmState(props: Props) {
     case '1':
     case true:
     case 'true':
-      return severity === 'critical' || severity === 'warning' || severity === 'info'
-        ? severity
-        : 'active';
+      return 'active';
     default:
       return 'unknown';
   }
+}
+
+function alarmState(props: Props) {
+  const severity = levelState(props.level, props.useLatest);
+  if (props.useLatest) return severity;
+  // Older editors can bind the single input directly to the device's 0/1 status.
+  if (!props.useAlarmStatus) return severity === 'unknown' ? activeState(props.level) : severity;
+  const state = activeState(props.active);
+  if (
+    state === 'active' &&
+    (severity === 'critical' || severity === 'warning' || severity === 'info')
+  )
+    return severity;
+  return state;
 }
 
 const latestColorKeys = {

@@ -115,6 +115,23 @@ describe('alarm triangle', () => {
     widget.destroy();
   });
 
+  it('also reads current status directly from a single binding made by an older editor', () => {
+    const widget = mountWidget(Main, { props: { activeColor: '#ee1133', normalColor: '#008866' } });
+    for (const [level, color] of [
+      [0, '#008866'],
+      [1, '#ee1133'],
+      [false, '#008866'],
+      [true, '#ee1133'],
+      ['0', '#008866'],
+      ['1', '#ee1133'],
+      [null, '#94a3b8'],
+    ] as const) {
+      widget.update({ props: { level } });
+      expect(widget.element.querySelector('path')?.getAttribute('fill')).toBe(color);
+    }
+    widget.destroy();
+  });
+
   it.each(['device_alarm_active', 'device_alarm_highest_level', 'device_alarm_count'])(
     'upgrades a saved %s binding to current status and severity from the same device',
     (field) => {

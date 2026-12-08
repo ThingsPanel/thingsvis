@@ -1,4 +1,5 @@
-import { type DataSource, type PlatformFieldConfig } from '@thingsvis/schema';
+import { type DataBinding, type DataSource, type PlatformFieldConfig } from '@thingsvis/schema';
+import { alarmTriangleFields, getAlarmTriangleSource } from '@thingsvis/kernel';
 import { DEVICE_ALARM_STATUS_FIELD_IDS } from './embedded/providers/thingspanel.catalog';
 
 const FIELD_BINDING_EXPR_RE = /\{\{\s*ds\.([^?.\s]+)\??\.data(?:\??\.([^}]+?))?\s*\}\}/g;
@@ -69,6 +70,14 @@ export function collectPlatformBindingRequirements(
   };
 
   nodes.forEach((node) => {
+    // Embedded previews register subscriptions before the kernel upgrades saved nodes.
+    if (node.type === 'custom/alarm-triangle' && Array.isArray(node.data)) {
+      const source = getAlarmTriangleSource(node.data as DataBinding[]);
+      if (source) {
+        const fields = ensureRequirement(source.sourceId).requestedFields;
+        for (const field of alarmTriangleFields[source.mode]) fields.add(field);
+      }
+    }
     visitStringLeaves(node, (input) => {
       FIELD_BINDING_EXPR_RE.lastIndex = 0;
 

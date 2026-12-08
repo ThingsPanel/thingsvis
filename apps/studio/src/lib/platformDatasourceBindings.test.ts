@@ -22,6 +22,27 @@ function createPlatformDataSource(id: string, config: Record<string, unknown> = 
 }
 
 describe('platformDatasourceBindings', () => {
+  it.each(['device_alarm_active', 'device_alarm_highest_level'])(
+    'subscribes to live state and severity when an old triangle saved only %s',
+    (field) => {
+      const [source] = augmentPlatformDataSourcesForNodes(
+        [],
+        [
+          {
+            type: 'custom/alarm-triangle',
+            data: [
+              { targetProp: 'level', expression: '{{ ds.__platform_dev-1__.data.' + field + ' }}' },
+            ],
+          },
+        ],
+      );
+      expect(source?.config).toMatchObject({
+        requestedFields: ['device_alarm_active', 'device_alarm_highest_level'],
+        refreshFields: ['device_alarm_active', 'device_alarm_highest_level'],
+      });
+    },
+  );
+
   it('refreshes alarm bindings alongside push-based telemetry', () => {
     const sources = augmentPlatformDataSourcesForNodes(
       [],
