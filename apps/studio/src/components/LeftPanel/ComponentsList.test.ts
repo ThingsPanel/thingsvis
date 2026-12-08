@@ -16,6 +16,7 @@ describe('ComponentsList category mapping', () => {
     ['interaction/basic-progress', 'interaction', 'dataDisplay'],
     ['chart/echarts-line', 'chart', 'charts'],
     ['custom/alert-list', 'custom', 'dataDisplay'],
+    ['custom/alarm-triangle', 'custom', 'dataDisplay'],
     ['resources/model-3d', 'resources', 'resources'],
     ['media/video-player', 'media', 'resources'],
     ['decoration/tech-border', 'decoration', 'resources'],

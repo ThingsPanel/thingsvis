@@ -52,6 +52,7 @@ import {
   ScanLine,
   Cuboid,
   Triangle,
+  TriangleAlert,
 } from 'lucide-react';
 import {
   Accordion,
@@ -120,6 +121,7 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   ScanLine,
   Cuboid,
   Triangle,
+  TriangleAlert,
 };
 
 export const COMPONENT_CATEGORY_DEFS = [
@@ -149,6 +151,7 @@ export const COMPONENT_ORDER = [
   'basic/digital-clock',
   'custom/device-status-card',
   'interaction/basic-progress',
+  'custom/alarm-triangle',
   'custom/alert-list',
   'chart/echarts-bar',
   'chart/echarts-line',
@@ -212,6 +215,7 @@ export function resolveComponentCategory(
     'basic/digital-clock': 'dataDisplay',
     'custom/device-status-card': 'dataDisplay',
     'interaction/basic-progress': 'dataDisplay',
+    'custom/alarm-triangle': 'dataDisplay',
     'custom/alert-list': 'dataDisplay',
     'media/image': 'resources',
     'media/video-player': 'resources',

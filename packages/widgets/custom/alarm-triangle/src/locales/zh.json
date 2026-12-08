@@ -1,0 +1,14 @@
+{
+  "editor": {
+    "widgets": {
+      "thingsvis-widget-custom-alarm-triangle": {
+        "name": "告警三角",
+        "level": "告警级别",
+        "unknown": "待接入数据",
+        "normal": "正常",
+        "warning": "预警",
+        "critical": "严重告警"
+      }
+    }
+  }
+}

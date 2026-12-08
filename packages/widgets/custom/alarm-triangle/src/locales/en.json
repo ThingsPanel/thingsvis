@@ -1,0 +1,14 @@
+{
+  "editor": {
+    "widgets": {
+      "thingsvis-widget-custom-alarm-triangle": {
+        "name": "Alarm Triangle",
+        "level": "Alarm level",
+        "unknown": "Awaiting alarm data",
+        "normal": "Normal",
+        "warning": "Warning",
+        "critical": "Critical alarm"
+      }
+    }
+  }
+}

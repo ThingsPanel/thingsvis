@@ -517,6 +517,30 @@
         "minHeight": 220
       }
     },
+    "custom/alarm-triangle": {
+      "remoteName": "thingsvis_widget_custom_alarm_triangle",
+      "remoteEntryUrl": "http://localhost:3286/remoteEntry.js",
+      "staticEntryUrl": "/widgets/custom/alarm-triangle/dist/remoteEntry.js",
+      "debugSource": "static",
+      "exposedModule": "./Main",
+      "version": "1.0.0",
+      "icon": "TriangleAlert",
+      "name": "告警三角",
+      "i18n": {
+        "zh": "告警三角",
+        "en": "Alarm Triangle"
+      },
+      "category": "custom",
+      "displayCategory": "indicator",
+      "defaultSize": {
+        "width": 64,
+        "height": 64
+      },
+      "constraints": {
+        "minWidth": 16,
+        "minHeight": 16
+      }
+    },
     "custom/alert-list": {
       "remoteName": "thingsvis_widget_custom_alert_list",
       "remoteEntryUrl": "http://localhost:3224/remoteEntry.js",

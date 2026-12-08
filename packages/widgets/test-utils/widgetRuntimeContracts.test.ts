@@ -147,6 +147,7 @@ const expectedWidgetModulePaths = [
   '../chart/echarts-line/src/index.ts',
   '../chart/echarts-pie/src/index.ts',
   '../chart/realtime-history-curve/src/index.ts',
+  '../custom/alarm-triangle/src/index.ts',
   '../custom/alert-list/src/index.ts',
   '../custom/device-status-card/src/index.ts',
   '../custom/guidance-steps/src/index.ts',

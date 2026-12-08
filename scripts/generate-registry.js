@@ -46,6 +46,7 @@ function resolveDisplayCategory(componentId, sourceCategory) {
         'interaction/value-card',
         'interaction/basic-progress',
         'custom/alert-list',
+        'custom/alarm-triangle',
         'custom/device-status-card',
         'custom/guidance-steps',
     ]);
