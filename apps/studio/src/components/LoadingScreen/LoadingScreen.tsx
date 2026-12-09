@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isEmbeddedEditorUrl } from '@/lib/embed/editorUrlParams';
+import '../../pages/embed-loading.css';
 import './LoadingScreen.css';
 
 export interface LoadingScreenProps {
@@ -18,6 +20,14 @@ export default function LoadingScreen({
     () => Math.max(0, Math.min(100, Math.round(progress))),
     [progress],
   );
+
+  if (isEmbeddedEditorUrl()) {
+    return (
+      <div className="embed-loading" role="status" aria-label={statusText ?? t('loadingScreen.starting')}>
+        <span className="embed-loading-spinner" aria-hidden="true" />
+      </div>
+    );
+  }
 
   return (
     <div className="loading-screen">

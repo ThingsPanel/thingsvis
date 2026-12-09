@@ -286,7 +286,7 @@ export default function EmbedPage() {
   /** Only when parent iframe uses auto-height (embedSizing=content). */
   const isHostContentSizedEmbed =
     isHostManagedEmbed && isGridLayout && searchParams.get('embedSizing') === 'content';
-  const shouldKeepLoadingOnError = isHostManagedEmbed && !state.schema;
+  const waitingForHostSchema = isHostManagedEmbed && !state.schema && !state.error;
 
   const pageTheme = useMemo(() => {
     const page = kernelState?.page as any;
@@ -1136,7 +1136,7 @@ export default function EmbedPage() {
   }, [searchParams, loadFromApi, loadFromApiWithShareToken, postToParent, setEmbedApiToken]);
 
   // Render
-  if (state.isLoading || shouldKeepLoadingOnError) {
+  if (state.isLoading || waitingForHostSchema) {
     // The host keeps its loading surface until the canvas is ready.
     if (isHostManagedEmbed && searchParams.get('hostLoading') === '1') return null;
     return (

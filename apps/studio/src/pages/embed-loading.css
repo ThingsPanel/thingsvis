@@ -4,6 +4,7 @@
   display: grid;
   place-items: center;
   background: transparent;
+  z-index: 9999;
 }
 
 .embed-loading-spinner {
@@ -11,9 +12,12 @@
   height: 18px;
   border: 2px solid rgba(128, 128, 128, 0.2);
   border-top-color: #8e8e93;
+  box-sizing: border-box;
   border-radius: 50%;
-  animation: embed-loading-spin 0.8s linear infinite;
+  animation: embed-loading-reveal 180ms step-end backwards, embed-loading-spin 0.85s linear infinite;
 }
+
+@keyframes embed-loading-reveal { from { visibility: hidden; } to { visibility: visible; } }
 
 @keyframes embed-loading-spin {
   to {
@@ -23,6 +27,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .embed-loading-spinner {
-    animation: none;
+    animation: embed-loading-reveal 180ms step-end backwards;
   }
 }
