@@ -64,7 +64,9 @@ function nodeToOverlayContext(
 ): WidgetOverlayContext {
   const schema = node.schemaRef as any;
   // 使用 PropertyResolver 解析绑定表达式
-  const resolvedProps = PropertyResolver.resolve(node, store.getState().dataSources, (store.getState() as any).variableValues);
+  const resolvedProps = PropertyResolver.resolve(
+    node, store.getState().dataSources, store.getState().variableValues, opts?.locale,
+  );
   const mode: WidgetOverlayContext['mode'] = opts?.editable !== false ? 'edit' : 'view';
   return {
     position: schema.position,

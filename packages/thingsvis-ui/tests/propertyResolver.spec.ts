@@ -36,6 +36,59 @@ function makeNode(props: Record<string, any>, data?: any[]): NodeState {
 }
 
 describe('PropertyResolver', () => {
+  it('localizes a direct device alarm text binding without changing severity or explicit transforms', () => {
+    const expression = '{{ ds.__platform_pump-1__.data.device_alarm_highest_level }}';
+    const node = makeNode({ text: 'static' }, [{ targetProp: 'text', expression }]);
+    node.schemaRef.type = 'basic/text';
+    const source = (level: string | null) => ({
+      '__platform_pump-1__': { data: { device_alarm_highest_level: level } },
+    });
+    expect(PropertyResolver.resolve(node, {}).text).toBe('无数据');
+    for (const [value, label] of [
+      [null, '无数据'],
+      ['', '正常'],
+      ['info', '低级告警'],
+      ['warning', '中级告警'],
+      ['critical', '严重告警'],
+      ['unknown', '有告警（级别未知）'],
+    ] as const) {
+      expect(PropertyResolver.resolve(node, source(value)).text).toBe(label);
+    }
+    expect(PropertyResolver.resolve(node, source('M'), {}, 'en').text).toBe('Medium alarm');
+    node.schemaRef.data = [{ targetProp: 'text', expression, transform: 'return value + "!";' }];
+    expect(PropertyResolver.resolve(node, source('warning')).text).toBe('warning!');
+    node.schemaRef.data = [
+      {
+        targetProp: 'text',
+        expression: '{{ ds.__platform_pump-1__.data.latest_device_alarm_level }}',
+      },
+    ];
+    expect(
+      PropertyResolver.resolve(node, {
+        '__platform_pump-1__': { data: { latest_device_alarm_level: '' } },
+      }).text,
+    ).toBe('暂无触发记录');
+  });
+
+  it('clears saved triangle values on loss of live alarm data', () => {
+    const triangle = makeNode({ active: 0, level: '' }, [
+      { targetProp: 'active', expression: '{{ ds.__platform_pump__.data.device_alarm_active }}' },
+      {
+        targetProp: 'level',
+        expression: '{{ ds.__platform_pump__.data.device_alarm_highest_level }}',
+      },
+    ]);
+    triangle.schemaRef.type = 'custom/alarm-triangle';
+    expect(PropertyResolver.resolve(triangle, {})).toMatchObject({ active: null, level: null });
+    expect(
+      PropertyResolver.resolve(triangle, {
+        __platform_pump__: {
+          data: { device_alarm_active: 1, device_alarm_highest_level: 'warning' },
+        },
+      }),
+    ).toMatchObject({ active: 1, level: 'warning' });
+  });
+
   it('waits for bound device records without displaying old examples and renders a confirmed empty list', () => {
     const node = makeNode({ items: [{ title: 'Example' }] }, [
       { targetProp: 'items', expression: '{{ ds.device.data.device_alarm_rows }}' },

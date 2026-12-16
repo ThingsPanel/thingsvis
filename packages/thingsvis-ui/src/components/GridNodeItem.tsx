@@ -144,7 +144,8 @@ function buildOverlayContext(
     const resolvedProps = PropertyResolver.resolve(
         node,
         state.dataSources as Record<string, unknown>,
-        (state as Record<string, unknown>).variableValues as Record<string, unknown> | undefined
+        (state as Record<string, unknown>).variableValues as Record<string, unknown> | undefined,
+        locale
     );
 
     return {

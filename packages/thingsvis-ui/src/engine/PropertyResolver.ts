@@ -311,6 +311,35 @@ function setResolvedProp(target: Record<string, unknown>, path: string, value: u
   target[rootKey] = nextRoot;
 }
 
+// Only format a direct text binding. Other widgets and user transforms need the raw value.
+function deviceAlarmText(expression: string, value: unknown, locale: string) {
+  const match = /^\{\{\s*ds\.__platform_[^.\s]+__\.data(?:\.(\w+)|\[['"](\w+)['"]\])\s*\}\}$/.exec(
+    expression.trim(),
+  );
+  const field = match?.[1] ?? match?.[2];
+  if (field !== 'device_alarm_highest_level' && field !== 'latest_device_alarm_level') return;
+  const zh = locale.startsWith('zh');
+  if (value === '') {
+    if (field === 'latest_device_alarm_level') return zh ? '暂无触发记录' : 'No alarm history';
+    return zh ? '正常' : 'Normal';
+  }
+  switch (String(value).toLowerCase()) {
+    case 'h':
+    case 'critical':
+      return zh ? '严重告警' : 'Critical alarm';
+    case 'm':
+    case 'warning':
+      return zh ? '中级告警' : 'Medium alarm';
+    case 'l':
+    case 'info':
+      return zh ? '低级告警' : 'Low alarm';
+    case 'unknown':
+      return zh ? '有告警（级别未知）' : 'Alarm (unknown severity)';
+    default:
+      return zh ? '无数据' : 'No data';
+  }
+}
+
 /**
  * PropertyResolver: A utility to resolve dynamic property bindings in a node's props.
  * It follows the "React Bypass" philosophy by providing a way to get raw resolved props
@@ -378,6 +407,7 @@ export class PropertyResolver {
     node: NodeState,
     dataSources: Record<string, unknown>,
     variableValues?: Record<string, unknown>,
+    locale = 'zh',
   ): Record<string, unknown> {
     const rawProps = (node.schemaRef.props ?? {}) as Record<string, unknown>;
     const resolvedProps: Record<string, unknown> = { ...rawProps };
@@ -399,6 +429,19 @@ export class PropertyResolver {
       node.schemaRef.data.forEach((binding: any) => {
         if (binding.targetProp && binding.expression) {
           const resolvedValue = ExpressionEvaluator.evaluate(binding.expression, context);
+          if (
+            node.schemaRef.type === 'basic/text' &&
+            binding.targetProp === 'text' &&
+            typeof binding.expression === 'string' &&
+            !(typeof binding.transform === 'string' && binding.transform.trim()) &&
+            !binding.historyConfig
+          ) {
+            const label = deviceAlarmText(binding.expression, resolvedValue, locale);
+            if (label !== undefined) {
+              resolvedProps.text = label;
+              return;
+            }
+          }
           // 只有当解析出结果时才覆盖
           if (resolvedValue !== undefined && resolvedValue !== null) {
             const historyResolvedValue = applyHistoryConfig(resolvedValue, binding.historyConfig);
@@ -426,6 +469,12 @@ export class PropertyResolver {
             } else {
               setResolvedProp(resolvedProps, binding.targetProp, historyResolvedValue);
             }
+          } else if (
+            node.schemaRef.type === 'custom/alarm-triangle' &&
+            (binding.targetProp === 'active' || binding.targetProp === 'level')
+          ) {
+            // A missing live value must never fall back to a saved normal state.
+            resolvedProps[binding.targetProp] = null;
           } else if (
             node.schemaRef.type === 'custom/alert-list' &&
             binding.targetProp === 'items'
