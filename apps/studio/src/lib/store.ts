@@ -1,8 +1,10 @@
 import { createRuntimeServices } from '@thingsvis/kernel';
+import { ThingsPanelRESTAdapter } from './embedded/providers/thingspanel.rest';
 
 export const runtime = createRuntimeServices();
 export const store = runtime.store;
 export const dataSourceManager = runtime.dataSourceManager;
+dataSourceManager.registerAdapterType('REST', ThingsPanelRESTAdapter);
 export const loader = runtime.loader;
 export const eventBus = runtime.eventBus;
 export const subscribeToPatches = runtime.subscribeToPatches;

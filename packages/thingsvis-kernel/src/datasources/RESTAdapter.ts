@@ -280,7 +280,7 @@ export class RESTAdapter extends BaseAdapter {
       }
 
       // Execute fetch with timeout
-      const response = await this.fetchWithTimeout(
+      const rawData = await this.requestWithTimeout(
         url,
         {
           method: config.method,
@@ -292,12 +292,7 @@ export class RESTAdapter extends BaseAdapter {
         controller,
       );
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const rawData = await response.json();
-      this.emitData(rawData);
+      if (!controller.signal.aborted) this.emitData(rawData);
     } catch (e) {
       // Don't emit error if request was aborted intentionally
       if (isAbortError(e)) {
@@ -311,18 +306,19 @@ export class RESTAdapter extends BaseAdapter {
     }
   }
 
-  /**
-   * Fetch with timeout using AbortController
-   * @param url - Request URL
-   * @param options - Fetch options
-   * @param timeoutMs - Timeout in milliseconds
-   */
-  private async fetchWithTimeout(
+  /** Providers can resolve a logical read while sharing polling, cancellation and timeout. */
+  protected async requestJson(url: string, options: RequestInit): Promise<unknown> {
+    const response = await fetch(url, options);
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    return response.json();
+  }
+
+  private async requestWithTimeout(
     url: string,
     options: RequestInit,
     timeoutMs: number,
     controller: AbortController,
-  ): Promise<Response> {
+  ): Promise<unknown> {
     let didTimeout = false;
     const timeoutId = setTimeout(() => {
       didTimeout = true;
@@ -330,15 +326,14 @@ export class RESTAdapter extends BaseAdapter {
     }, timeoutMs);
 
     try {
-      const response = await fetch(url, options);
-      clearTimeout(timeoutId);
-      return response;
+      return await this.requestJson(url, options);
     } catch (error) {
-      clearTimeout(timeoutId);
       if (didTimeout && isAbortError(error)) {
         throw new Error(`Request timeout after ${timeoutMs / 1000}s`);
       }
       throw error;
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 

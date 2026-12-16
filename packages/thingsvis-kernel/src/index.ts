@@ -77,6 +77,7 @@ export * from './events/widgetEvents';
 // Export DataSource Management
 export { getLegacyDataSourceManager, DataSourceManager } from './datasources/DataSourceManager';
 export { BaseAdapter } from './datasources/BaseAdapter';
+export { RESTAdapter } from './datasources/RESTAdapter';
 export { PlatformFieldAdapter } from './datasources/PlatformFieldAdapter';
 export type { WriteResult } from './datasources/BaseAdapter';
 export { NoopSyncAdapter, ApiSyncAdapter } from './datasources/DataSourceSync';

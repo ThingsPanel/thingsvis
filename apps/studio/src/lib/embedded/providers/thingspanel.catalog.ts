@@ -2,6 +2,8 @@ import type { EmbeddedProviderCatalog } from '../embedded-data-source';
 
 const zhEn = (zh: string, en: string) => ({ zh, en });
 
+export const DASHBOARD_ALARM_SOURCE_ID = 'thingspanel_home_alarm_history';
+
 export const DEVICE_ALARM_STATUS_FIELD_IDS = new Set([
   'device_alarm_active',
   'device_alarm_count',
@@ -166,7 +168,7 @@ return {
 `,
     },
     {
-      id: 'thingspanel_home_alarm_history',
+      id: DASHBOARD_ALARM_SOURCE_ID,
       group: 'dashboard',
       label: zhEn('告警列表', 'Alarm List'),
       url: '{{ var.platformApiBaseUrl }}/alarm/info',
@@ -200,12 +202,11 @@ const rows = Array.isArray(payload?.list)
     : Array.isArray(payload)
       ? payload
       : [];
-// Normalize alarm level code to semantic string.
-// ThingsPanel API uses: 1=critical/high, 2=warning/medium, 3=info/low (or string variants).
+// Native policies use H/M/L, older alarm records also use numeric or named levels.
 const normalizeLevel = (raw) => {
   const v = String(raw ?? '').toLowerCase().trim();
-  if (v === '1' || v === 'critical' || v === 'high' || v === 'serious') return 'critical';
-  if (v === '2' || v === 'warning' || v === 'medium' || v === 'warn') return 'warning';
+  if (v === 'h' || v === '1' || v === 'critical' || v === 'high' || v === 'serious') return 'critical';
+  if (v === 'm' || v === '2' || v === 'warning' || v === 'medium' || v === 'warn') return 'warning';
   return 'info';
 };
 // Format ISO/timestamp to HH:mm local time.
@@ -220,8 +221,8 @@ const fmtTime = (raw) => {
 const normalizedRows = rows.map((row) => ({
   ...row,
   level: normalizeLevel(row?.alarm_level ?? row?.level),
-  title: String(row?.name ?? row?.alarm_name ?? row?.title ?? ''),
-  detail: String(row?.description ?? row?.content ?? row?.alarm_description ?? row?.message ?? ''),
+  title: String(row?.name ?? row?.alarm_name ?? row?.title ?? '') + (row?.state === 'cleared' ? ' · 已恢复' : ''),
+  detail: String(row?.description || row?.content || row?.alarm_description || row?.message || ''),
   source: String(row?.device_name ?? row?.processor_name ?? row?.processor ?? row?.source ?? ''),
   time: fmtTime(row?.alarm_time ?? row?.create_at ?? row?.created_at ?? row?.time),
   status: String(row?.processing_result ?? row?.alarm_status ?? row?.status ?? ''),
@@ -231,7 +232,9 @@ return {
   alarm_rows: normalizedRows,
   alarm_total: Number(payload?.total ?? rows.length ?? 0),
   latest_alarm: latest,
-  unprocessed_alarm_count: normalizedRows.filter((row) => row.processing_result === 'UND').length,
+  unprocessed_alarm_count: payload?.unprocessed_alarm_count !== undefined
+    ? payload.unprocessed_alarm_count
+    : normalizedRows.filter((row) => row.processing_result === 'UND').length,
   latest_alarm_level: latest?.level ?? 'info',
   latest_alarm_title: latest?.title ?? '',
 };
