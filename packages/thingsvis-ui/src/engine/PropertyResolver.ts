@@ -419,9 +419,13 @@ export class PropertyResolver {
     };
 
     // 1. Resolve template strings inside props, including nested arrays used by 3D labels.
-    Object.keys(resolvedProps).forEach((key) => {
-      resolvedProps[key] = resolveTemplateValues(resolvedProps[key], context);
-    });
+    // Online source and AI-suggested defaults are literal data. Only explicit
+    // panel bindings below may resolve against the host context.
+    if (node.schemaRef.type !== 'custom/online') {
+      Object.keys(resolvedProps).forEach((key) => {
+        resolvedProps[key] = resolveTemplateValues(resolvedProps[key], context);
+      });
+    }
 
     // 2. Resolve explicit DataBindings (from node.data)
     // node.data: DataBinding[]
@@ -469,6 +473,8 @@ export class PropertyResolver {
             } else {
               setResolvedProp(resolvedProps, binding.targetProp, historyResolvedValue);
             }
+          } else if (node.schemaRef.type === 'custom/online') {
+            resolvedProps[binding.targetProp] = null;
           } else if (
             node.schemaRef.type === 'custom/alarm-triangle' &&
             (binding.targetProp === 'active' || binding.targetProp === 'level')

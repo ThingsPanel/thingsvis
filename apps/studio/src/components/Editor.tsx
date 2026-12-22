@@ -777,7 +777,16 @@ const Editor = React.forwardRef<EditorHandle, EditorProps>(function Editor(props
             <div className="flex-1 overflow-y-auto p-3">
               {activeLeftPanelTab === 'components' ? (
                 <div>
-                  <ComponentsList onInsert={handleAddNode} />
+                  <ComponentsList
+                    onInsert={handleAddNode}
+                    selection={kernelState.selection.nodeIds
+                      .map((id) => kernelState.nodesById[id]?.schemaRef as NodeSchemaType)
+                      .filter(Boolean)}
+                    insert={(nodes) => {
+                      store.getState().addNodes(nodes);
+                      markDirty();
+                    }}
+                  />
                 </div>
               ) : activeLeftPanelTab === 'devices' ? (
                 <DeviceLibraryPanel />

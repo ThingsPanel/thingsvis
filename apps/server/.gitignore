@@ -1,5 +1,7 @@
 # Prisma generated
-prisma/migrations/
+prisma/migrations/*
+!prisma/migrations/20261222000100_online_widgets/
+!prisma/migrations/20261222000200_widget_ai_settings/
 
 # Next.js
 .next/

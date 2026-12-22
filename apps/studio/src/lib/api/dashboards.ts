@@ -103,7 +103,9 @@ export async function listDashboards(params?: {
   if (params?.limit) searchParams.set('limit', params.limit.toString());
 
   const query = searchParams.toString();
-  return apiClient.get<DashboardListResponse>(`/dashboards${query ? `?${query}` : ''}`);
+  const result = await apiClient.get<DashboardListItem[]>(`/dashboards${query ? `?${query}` : ''}`);
+  if (!result.data || !result.meta) return { error: result.error || 'Invalid dashboard list' };
+  return { data: { data: result.data, meta: result.meta } };
 }
 
 /**

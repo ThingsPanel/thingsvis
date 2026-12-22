@@ -38,6 +38,8 @@ model User {
   lastLoginAt  DateTime?
   authType     String       @default("LOCAL")
   displayEmail String?
+  widgetVersions OnlineWidgetVersion[]
+  widgetAiSettings WidgetAiSettings[]
   dashboards   Dashboard[]
   dataSources  DataSource[]
   projects     Project[]
@@ -157,4 +159,29 @@ model ApiKey {
 
   @@index([appId])
   @@map("api_keys")
+}
+
+model WidgetAiSettings {
+  tenantId  String
+  ownerId   String
+  model     String
+  sealedKey String
+  owner     User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, ownerId])
+  @@map("widget_ai_settings")
+}
+
+model OnlineWidgetVersion {
+  tenantId   String
+  ownerId    String
+  widgetId   String
+  version    Int
+  definition Json
+  bindings   Json
+  createdAt  DateTime @default(now())
+  owner      User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, ownerId, widgetId, version])
+  @@map("online_widget_versions")
 }

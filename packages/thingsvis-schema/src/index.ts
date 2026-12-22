@@ -90,3 +90,4 @@ export * from './datasource/field-mapping';
 
 // Export canvas theme registry
 export * from './theme-registry';
+export * from './online-widget';

@@ -18,6 +18,7 @@ import { DataSourceSelector } from './DataSourceSelector';
 import EventsTab from './EventsTab';
 
 import { getResolvedWidget, loadWidget } from '@/lib/registry/componentLoader';
+import { definitionOf, widgetControls, ONLINE_TYPE } from '../OnlineWidget/model';
 import { getWidgetControls } from '@/lib/registry/getControls';
 import {
   ASPECT_RATIO_PROP,
@@ -168,7 +169,14 @@ export default function PropsPanel({ nodeId, kernelStore, onUserEdit }: Props) {
   }, [componentType, nodeId]);
 
   const controlsParse = useMemo(() => getWidgetControls(widgetEntry ?? undefined), [widgetEntry]);
-  const controls = controlsParse.controls;
+  const online = useMemo(
+    () => (componentType === ONLINE_TYPE ? definitionOf(schema?.props?.tvSnapshot) : null),
+    [componentType, schema?.props?.tvSnapshot],
+  );
+  const controls = useMemo(
+    () => (online ? widgetControls(online) : controlsParse.controls),
+    [online, controlsParse.controls],
+  );
 
   const propsSchemaDefaults = useMemo(() => {
     if (!widgetEntry?.schema) return {} as Record<string, unknown>;

@@ -52,6 +52,7 @@ export default defineConfig({
       '@thingsvis/schema': path.resolve(__dirname, '../../packages/thingsvis-schema/src'),
       '@thingsvis/kernel': path.resolve(__dirname, '../../packages/thingsvis-kernel/src'),
       '@thingsvis/ui': path.resolve(__dirname, '../../packages/thingsvis-ui/src'),
+      '@thingsvis/widget-sdk': path.resolve(__dirname, '../../packages/thingsvis-widget-sdk/src'),
     }
   },
   server: {

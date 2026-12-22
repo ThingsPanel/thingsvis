@@ -60,6 +60,7 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from '@/components/ui/accordion';
+import { useWidgetLibrary, WidgetLibrary } from '../OnlineWidget/Library';
 import { Input } from '@/components/ui/input';
 import {
   ensureRegistryLoaded,
@@ -285,8 +286,12 @@ function resolveEntryDisplayName(entry: RegistryListEntry, language: string): st
 
 export default function ComponentsList({
   onInsert: _onInsert,
+  selection,
+  insert,
 }: {
   onInsert: (type: string) => void;
+  selection: import('@thingsvis/schema').NodeSchemaType[];
+  insert: (nodes: import('@thingsvis/schema').NodeSchemaType[]) => void;
 }) {
   const { t, i18n } = useTranslation('editor');
   const registrySnapshot = useSyncExternalStore(
@@ -296,6 +301,7 @@ export default function ComponentsList({
   );
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const library = useWidgetLibrary(selection, insert);
 
   useEffect(() => {
     ensureRegistryLoaded().catch((loadError) => {
@@ -379,21 +385,25 @@ export default function ComponentsList({
   return (
     <div className="flex flex-col h-full" data-testid="components-list">
       <div className="p-2 pb-3 border-b border-border">
-        <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder={t('components.searchPlaceholder')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 h-8 text-sm"
-            data-testid="components-search"
-          />
+        <div className="flex items-center gap-1.5">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder={t('components.searchPlaceholder')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 h-8 text-sm"
+              data-testid="components-search"
+            />
+          </div>
+          {library.button}
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-2">
-        {!hasResults && searchQuery ? (
+        <WidgetLibrary library={library} search={searchQuery} />
+        {!hasResults && searchQuery && !library.matches(searchQuery).length ? (
           <div className="p-4 text-center text-sm text-muted-foreground">
             {t('components.noResults')}
           </div>

@@ -7,6 +7,7 @@
       "@thingsvis/schema": ["../../packages/thingsvis-schema/src"],
       "@thingsvis/kernel": ["../../packages/thingsvis-kernel/src"],
       "@thingsvis/ui": ["../../packages/thingsvis-ui/src"],
+      "@thingsvis/widget-sdk": ["../../packages/thingsvis-widget-sdk/src"],
       "@thingsvis/utils": ["../../packages/thingsvis-utils/src"]
     }
   },

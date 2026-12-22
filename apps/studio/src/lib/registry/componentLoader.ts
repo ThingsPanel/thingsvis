@@ -135,6 +135,11 @@ export async function loadComponent(componentId: string): Promise<LoadedComponen
 
   const promise = (async () => {
     const loadPromise = (async () => {
+      if (componentId === 'custom/online') {
+        const { onlineEntry } = await import('@/components/OnlineWidget/adapter');
+        resolvedWidgets.set(componentId, onlineEntry);
+        return { entry: onlineEntry };
+      }
       const descriptor = await resolveWidgetDescriptor(componentId);
       await loader.registerRemote(descriptor.remoteName, descriptor.finalUrl);
       const loaded = await loader.loadComponent<Record<string, unknown>>(

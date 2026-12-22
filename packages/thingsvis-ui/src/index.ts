@@ -1,6 +1,7 @@
 import './styles/canvas-themes.css';
 export { CanvasView } from "./components/CanvasView";
 export { PreviewCanvas } from "./components/PreviewCanvas";
+export { PropertyResolver } from "./engine/PropertyResolver";
 export { VisualEngine } from "./engine/VisualEngine";
 
 export { DataContainer } from "./components/DataContainer";
