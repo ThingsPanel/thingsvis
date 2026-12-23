@@ -24,6 +24,7 @@ import { Examples, empty, examples } from './Examples';
 import { ModelSettings } from './ModelSettings';
 import { Composer, type RequestContext } from './Composer';
 import { describeFields, registerDevices } from './context';
+import { localPrompt, parseLocalWidget } from './localAI';
 import './editor.css';
 
 type Props = {
@@ -101,29 +102,37 @@ export default function OnlineEditor({ initial, seed, cloud, onSave, onClose }: 
     cancel.current?.abort();
     onClose();
   }
-  async function generate({ prompt: text, fields, image }: RequestContext) {
+  const describe = (fields: RequestContext['fields']) =>
+    describeFields(fields, pristine ? [] : d.fields.map((f) => f.key));
+  async function generate({ prompt: text, fields, image }: RequestContext, pasted?: string) {
     if (locked) return false;
-    if (!cloud) {
-      setError('登录后可使用 AI 生成。当前可编辑源码并保存到本机。');
+    const local = pasted !== undefined;
+    if (!local && !cloud) {
+      setError('在线生成需要登录。也可以复制提示词，使用本地 AI。');
       return false;
     }
-    setBusy('ai');
+    setBusy(local ? 'import' : 'ai');
     setError('');
     cancel.current = new AbortController();
     try {
-      const descriptions = describeFields(fields, pristine ? [] : d.fields.map((f) => f.key));
+      const descriptions = describe(fields);
       const bindings = { ...draft.bindings };
       descriptions.forEach(({ key }, i) => {
         const field = fields[i];
         if (field) bindings[key] = field.binding;
       });
-      const res = await apiClient.post<OnlineWidget>(
-        '/online-widgets/generate',
-        { prompt: text, fields: descriptions, image, ...(!pristine ? { current: d } : {}) },
-        { signal: cancel.current.signal },
-      );
-      if (!res.data) throw Error(res.error || '生成失败');
-      const next = OnlineWidgetSchema.parse(res.data);
+      let next: OnlineWidget;
+      if (local) {
+        next = parseLocalWidget(pasted, descriptions);
+      } else {
+        const res = await apiClient.post<OnlineWidget>(
+          '/online-widgets/generate',
+          { prompt: text, fields: descriptions, image, ...(!pristine ? { current: d } : {}) },
+          { signal: cancel.current.signal },
+        );
+        if (!res.data) throw Error(res.error || '生成失败');
+        next = OnlineWidgetSchema.parse(res.data);
+      }
       if (pristine) {
         if (d.name.trim() && d.name !== empty.name) next.name = d.name.trim();
         if (d.width !== empty.width) next.width = d.width;
@@ -141,9 +150,9 @@ export default function OnlineEditor({ initial, seed, cloud, onSave, onClose }: 
       setMessages((prev) => [
         ...prev,
         {
-          user: text,
+          user: local ? text || '导入本地 AI 结果' : text,
           answer:
-            '已更新「' +
+            (local ? '已导入「' : '已更新「') +
             next.name +
             '」，可绑定 ' +
             next.fields.filter((f) => f.bind).length +
@@ -152,6 +161,7 @@ export default function OnlineEditor({ initial, seed, cloud, onSave, onClose }: 
       ]);
       return true;
     } catch (e) {
+      if (local) throw e;
       setError(cancel.current.signal.aborted ? '生成已取消' : message(e));
       return false;
     } finally {
@@ -448,6 +458,9 @@ export default function OnlineEditor({ initial, seed, cloud, onSave, onClose }: 
                   busy={!!busy}
                   report={setError}
                   send={generate}
+                  makePrompt={({ prompt, fields, image }) =>
+                    localPrompt(prompt, d, pristine, describe(fields), !!image)
+                  }
                   stop={() => cancel.current?.abort()}
                   placeholder={
                     pristine

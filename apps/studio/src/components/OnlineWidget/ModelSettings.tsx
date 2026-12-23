@@ -35,7 +35,7 @@ export function ModelSettings({ cloud, busy }: { cloud: boolean; busy: boolean }
     return () => controller.abort();
   }, [cloud, reload]);
   const label = !cloud
-    ? '登录后使用 AI'
+    ? '登录后使用在线模型'
     : failed
       ? '配置读取失败'
       : !info

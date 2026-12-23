@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { ArrowUp, Database, ImagePlus, X, Check } from 'lucide-react';
 import { availableFields, type InputField } from './context';
+import { LocalActions } from './LocalActions';
 
 async function resize(file: File) {
   if (
@@ -38,7 +39,8 @@ type Props = {
   placeholder: string;
   stop: () => void;
   report: (message: string) => void;
-  send: (request: RequestContext) => Promise<boolean>;
+  send: (request: RequestContext, pasted?: string) => Promise<boolean>;
+  makePrompt?: (request: RequestContext) => string;
 };
 const fieldId = (f: InputField) => JSON.stringify(f.binding);
 
@@ -48,6 +50,7 @@ export function Composer({
   placeholder,
   stop,
   send,
+  makePrompt,
   report,
   prompt,
   setPrompt,
@@ -59,21 +62,28 @@ export function Composer({
   const [search, setSearch] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const ready = !!(prompt.trim() || image || fields.length) && !loading && !busy;
-  async function submit() {
-    if (!ready) return;
+  function request() {
     const text =
       prompt.trim() ||
       (board
         ? '根据所选字段生成监控看板'
         : image
           ? '参考图片的布局和样式生成组件'
-          : '根据所选物模型字段生成监控组件');
+          : fields.length
+            ? '根据所选物模型字段生成监控组件'
+            : '');
+    return { prompt: text, fields, ...(image ? { image } : {}) };
+  }
+  async function submit(pasted?: string) {
+    if (busy || loading || (!ready && pasted === undefined)) return false;
     setOptions(null);
-    if (await send({ prompt: text, fields, ...(image ? { image } : {}) })) {
+    if (await send(request(), pasted)) {
       setPrompt('');
       setImage('');
       setFields([]);
+      return true;
     }
+    return false;
   }
   const filtered = options?.filter((f) =>
     (f.group + ' ' + f.label + ' ' + f.binding.fieldPath)
@@ -203,15 +213,23 @@ export function Composer({
         ) : (
           <button
             aria-label="发送需求"
-            title="发送需求"
+            title="发送给在线模型（Enter）"
             className="ow-primary"
             disabled={!ready}
-            onClick={submit}
+            onClick={() => void submit()}
           >
             <ArrowUp />
           </button>
         )}
       </div>
+      {makePrompt && (
+        <LocalActions
+          busy={busy || loading}
+          hasImage={!!image}
+          build={() => makePrompt(request())}
+          apply={submit}
+        />
+      )}
     </div>
   );
 }

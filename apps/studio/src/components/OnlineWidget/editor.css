@@ -265,7 +265,7 @@ body:has(.ow) > [data-slot='dialog-content'] {
   border-color: var(--violet);
   box-shadow: 0 0 0 2px var(--tint);
 }
-.ow-compose textarea {
+.ow-compose > textarea {
   width: 100%;
   height: 64px;
   resize: none;
@@ -942,13 +942,13 @@ body:has(.ow) > [data-slot='dialog-content'] {
   order: -1;
   margin-top: 6px;
 }
-.ow-new .ow-compose textarea {
+.ow-new .ow-compose > textarea {
   height: clamp(76px, 12vh, 130px);
 }
 .ow-new .ow-chat {
   padding: 12px 14px;
 }
-.ow-new h3 {
+.ow-new .ow-chat h3 {
   font-size: 13px;
   color: var(--soft);
   font-weight: 500;
@@ -1109,7 +1109,66 @@ body:has(.ow) > [data-slot='dialog-content'] {
     bottom: auto;
     transform: translateY(-20%);
   }
-  .ow-new .ow-compose textarea {
+  .ow-new .ow-compose > textarea {
     height: 56px;
   }
+}
+.ow-local {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-top: 1px solid var(--edge);
+  margin-top: 6px;
+  padding-top: 6px;
+  font-size: 12px;
+  gap: 4px;
+  color: var(--soft);
+}
+.ow-local > span {
+  margin: 0 auto 0 4px;
+}
+.ow-local button {
+  color: var(--violet);
+  padding: 4px 5px;
+  gap: 4px;
+  min-height: 28px;
+}
+.ow-local svg {
+  width: 14px;
+  height: 14px;
+}
+.ow-local-note {
+  align-self: flex-start;
+  color: var(--soft);
+}
+.ow-import {
+  width: min(560px, 94vw);
+}
+.ow-import header h3 {
+  margin: 0;
+  font-weight: 600;
+}
+.ow-import textarea {
+  width: 100%;
+  height: min(32vh, 260px);
+  display: block;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: hsl(var(--background));
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+  resize: vertical;
+  outline-color: var(--violet);
+}
+.ow-import footer {
+  justify-content: flex-end;
+  gap: 10px;
+}
+.ow-import [role='alert'] {
+  color: hsl(var(--destructive));
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
 }
