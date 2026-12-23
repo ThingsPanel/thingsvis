@@ -1,11 +1,25 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { platformDeviceStore } from './platformDeviceStore';
+import { platformDeviceStore, usePlatformDeviceStore } from './platformDeviceStore';
 
 afterEach(() => {
   platformDeviceStore.clearDevices();
 });
 
 describe('platformDeviceStore', () => {
+  it('keeps other selections and does not mark a partial page as a loaded group', () => {
+    const { upsertDevice } = usePlatformDeviceStore.getState();
+    const device = { deviceId: 'a', deviceName: 'A', groupId: 'g', deviceConfigId: 'c1' };
+    upsertDevice(device);
+    platformDeviceStore.updateDeviceFields('a', [{ id: 'rpm', name: '转速', type: 'number' }]);
+    upsertDevice({ ...device, deviceId: 'b' });
+    upsertDevice({ ...device, fields: [] });
+    expect(platformDeviceStore.getLoadedGroupIds()).toEqual([]);
+    expect(platformDeviceStore.getDevices().map((d) => d.deviceId)).toEqual(['a', 'b']);
+    expect(platformDeviceStore.getDevices()[0]?.fields?.[0]?.id).toBe('rpm');
+    upsertDevice({ ...device, deviceConfigId: 'c2' });
+    expect(platformDeviceStore.getDevices()[0]?.fields).toBeUndefined();
+  });
+
   it('preserves loaded field metadata when groups are refreshed', () => {
     platformDeviceStore.setDevices([
       {

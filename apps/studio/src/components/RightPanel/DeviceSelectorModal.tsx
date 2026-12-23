@@ -14,6 +14,7 @@ import type { PlatformDevice, PlatformDeviceGroup } from '@/lib/stores/platformD
 
 type DeviceSearchResultPayload = {
   reqId?: string;
+  error?: string;
   devices?: PlatformDevice[];
   total?: number;
   page?: number;
@@ -53,7 +54,8 @@ type Props = {
   selectedDeviceId?: string;
   onGroupChange: (groupId: string) => void;
   onGroupsLoaded?: (groups: PlatformDeviceGroup[]) => void;
-  onDevicesLoaded: (groupId: string, devices: PlatformDevice[]) => void;
+  summaryOnly?: boolean;
+  onDevicesLoaded?: (groupId: string, devices: PlatformDevice[]) => void;
   onSelect: (device: PlatformDevice) => void;
 };
 
@@ -172,6 +174,7 @@ export function DeviceSelectorModal({
   selectedDeviceId,
   onGroupChange,
   onGroupsLoaded,
+  summaryOnly = false,
   onDevicesLoaded,
   onSelect,
 }: Props) {
@@ -181,6 +184,8 @@ export function DeviceSelectorModal({
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const lastKeyword = useRef('');
   const [deviceConfigId, setDeviceConfigId] = useState('');
   const [isOnline, setIsOnline] = useState('');
   const [warnStatus, setWarnStatus] = useState('');
@@ -291,15 +296,24 @@ export function DeviceSelectorModal({
 
     const reqId = `device-search-${Date.now()}-${++reqSeqRef.current}`;
     activeReqRef.current = reqId;
+    const delay = keyword.trim() && lastKeyword.current !== keyword.trim() ? 300 : 0;
+    lastKeyword.current = keyword.trim();
     setLoading(true);
     setError('');
 
+    let timeout: number | undefined;
     const timer = window.setTimeout(() => {
+      timeout = window.setTimeout(() => {
+        activeReqRef.current = '';
+        setLoading(false);
+        setError('设备加载超时');
+      }, 10_000);
       window.parent.postMessage(
         {
           type: 'thingsvis:searchDevicesPaged',
           payload: {
             reqId,
+            summaryOnly,
             keyword: keyword.trim(),
             groupId,
             deviceConfigId,
@@ -313,26 +327,33 @@ export function DeviceSelectorModal({
         },
         '*',
       );
-    }, 300);
+    }, delay);
 
     const handleMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; payload?: DeviceSearchResultPayload } | undefined;
       if (data?.type !== 'tv:search-devices-paged-result') return;
 
       const payload = data.payload;
-      if (payload?.reqId !== activeReqRef.current) return;
+      if (payload?.reqId !== reqId || activeReqRef.current !== reqId) return;
+      activeReqRef.current = '';
+      window.clearTimeout(timeout);
+      setLoading(false);
+      if (payload.error) {
+        setError(payload.error);
+        return;
+      }
 
       const nextDevices = Array.isArray(payload.devices) ? payload.devices : [];
       setDevices(nextDevices);
       setTotal(typeof payload.total === 'number' ? payload.total : 0);
-      onDevicesLoadedRef.current(groupId, nextDevices);
-      setLoading(false);
+      onDevicesLoadedRef.current?.(groupId, nextDevices);
     };
 
     window.addEventListener('message', handleMessage);
 
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(timeout);
       window.removeEventListener('message', handleMessage);
     };
   }, [
@@ -343,21 +364,11 @@ export function DeviceSelectorModal({
     keyword,
     open,
     page,
+    retry,
+    summaryOnly,
     serviceIdentifier,
     warnStatus,
   ]);
-
-  useEffect(() => {
-    if (!open || !loading) return;
-    const timer = window.setTimeout(() => {
-      if (activeReqRef.current) {
-        setLoading(false);
-        setError('设备加载超时');
-      }
-    }, 10_000);
-
-    return () => window.clearTimeout(timer);
-  }, [loading, open]);
 
   const handleSelect = (device: PlatformDevice) => {
     onSelect(device);
@@ -382,7 +393,7 @@ export function DeviceSelectorModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[1120px] gap-4">
+      <DialogContent className="max-w-[1120px] gap-4" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>选择设备</DialogTitle>
         </DialogHeader>
@@ -496,9 +507,19 @@ export function DeviceSelectorModal({
             <div className="flex h-[280px] items-center justify-center text-sm text-muted-foreground">
               正在加载设备...
             </div>
+          ) : error ? (
+            <div
+              role="alert"
+              className="flex h-[280px] items-center justify-center gap-2 text-sm text-muted-foreground"
+            >
+              {error}
+              <Button variant="outline" size="sm" onClick={() => setRetry((n) => n + 1)}>
+                重试
+              </Button>
+            </div>
           ) : devices.length === 0 ? (
             <div className="flex h-[280px] items-center justify-center text-sm text-muted-foreground">
-              {error || '未找到匹配设备'}
+              未找到匹配设备
             </div>
           ) : (
             <div className="max-h-[280px] overflow-auto">

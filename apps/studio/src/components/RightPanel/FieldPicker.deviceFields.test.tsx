@@ -63,6 +63,45 @@ describe('FieldPicker device fields', () => {
     if (parentDescriptor) Object.defineProperty(window, 'parent', parentDescriptor);
   });
 
+  it('loads only the selected device and can retry a field request without clearing cached fields', async () => {
+    platformDeviceStore.setGroups([{ groupId: 'group-2', groupName: 'Group 2' }]);
+    platformDeviceStore.setDevices([
+      {
+        deviceId: 'retry-device',
+        deviceName: 'Retry',
+        deviceConfigId: 'config-1',
+        fields: [{ id: 'temp', name: '温度', type: 'number', dataType: 'telemetry' }],
+      },
+    ]);
+    await renderPicker({ dataSourceId: '__platform_retry-device__', fieldPath: '' });
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: {
+            type: 'tv:device-fields',
+            payload: { deviceId: 'retry-device', error: '字段读取失败', fields: [] },
+          },
+        }),
+      );
+    });
+    expect(fieldOptionValues()).toContain('temp');
+    expect(container.textContent).toContain('字段读取失败');
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[role="alert"] button')?.click(),
+    );
+    expect(
+      postMessage.mock.calls.filter(([m]) => m.type === 'thingsvis:requestDeviceFields'),
+    ).toHaveLength(2);
+    expect(postMessage.mock.calls.some(([m]) => m.type === 'thingsvis:requestDevicesByGroup')).toBe(
+      false,
+    );
+    await dispatchDeviceFields('retry-device', [
+      { id: 'rpm', name: '转速', type: 'number', dataType: 'telemetry' },
+    ]);
+    expect(fieldOptionValues()).toContain('rpm');
+    expect(container.textContent).not.toContain('字段读取失败');
+  });
+
   it('requests and caches fields for a device without a thing model', async () => {
     platformDeviceStore.setDevices([
       { deviceId: 'raw-device', deviceName: 'Raw device', groupId: 'group-1' },

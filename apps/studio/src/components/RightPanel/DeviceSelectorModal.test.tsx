@@ -42,6 +42,61 @@ describe('DeviceSelectorModal request lifecycle', () => {
     vi.useRealTimers();
   });
 
+  it('loads summaries immediately and ignores late replies after timeout or retry', async () => {
+    const search = () =>
+      postMessage.mock.calls.filter(([m]) => m.type === 'thingsvis:searchDevicesPaged');
+    const reply = async (index: number, error?: string) => {
+      await act(async () => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            data: {
+              type: 'tv:search-devices-paged-result',
+              payload: {
+                reqId: search()[index]?.[0].payload.reqId,
+                devices: [{ deviceId: 'id', deviceName: '传感器' + index }],
+                total: 1,
+                error,
+              },
+            },
+          }),
+        );
+      });
+    };
+    await act(async () =>
+      root.render(
+        <DeviceSelectorModal
+          open
+          summaryOnly
+          groups={[]}
+          selectedGroupId="__all__"
+          onOpenChange={vi.fn()}
+          onGroupChange={vi.fn()}
+          onSelect={vi.fn()}
+        />,
+      ),
+    );
+    await act(async () => vi.advanceTimersByTime(0));
+    expect(search()[0]?.[0].payload.summaryOnly).toBe(true);
+    await act(async () => vi.advanceTimersByTime(10000));
+    await reply(0);
+    expect(container.textContent).toContain('设备加载超时');
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[role="alert"] button')?.click(),
+    );
+    await act(async () => vi.advanceTimersByTime(0));
+    await reply(1, '加载失败');
+    expect(container.textContent).toContain('加载失败');
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[role="alert"] button')?.click(),
+    );
+    await act(async () => vi.advanceTimersByTime(0));
+    await reply(2);
+    await reply(1);
+    expect(container.textContent).toContain('传感器2');
+    expect(container.textContent).not.toContain('传感器1');
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('does not repeat the same paged search when an inline result callback rerenders the parent', async () => {
     function Host() {
       const [, setResultCount] = useState(0);

@@ -246,7 +246,7 @@ function requestEmbeddedDeviceOnce(deviceId: string): void {
     window.removeEventListener('message', handleMessage);
     pendingEmbeddedDeviceRequests.delete(deviceId);
     if (data.payload.device?.deviceId) {
-      usePlatformDeviceStore.getState().setDevices([data.payload.device]);
+      usePlatformDeviceStore.getState().upsertDevice(data.payload.device);
     }
   };
 
@@ -269,14 +269,19 @@ function requestEmbeddedDeviceFieldsOnce(
   const pending = pendingEmbeddedFieldRequests.get(requestKey);
   if (pending) return pending;
 
-  const request = new Promise<NonNullable<PlatformDevice['fields']>>((resolve) => {
+  const request = new Promise<NonNullable<PlatformDevice['fields']>>((resolve, reject) => {
     const handleMessage = (event: MessageEvent) => {
       const data = event.data as
-        | { type?: string; payload?: { deviceId?: string; fields?: unknown[] } }
+        | { type?: string; payload?: { deviceId?: string; fields?: unknown[]; error?: string } }
         | undefined;
       if (data?.type !== 'tv:device-fields' || data.payload?.deviceId !== device.deviceId) return;
 
       window.removeEventListener('message', handleMessage);
+      window.clearTimeout(timeout);
+      if (data.payload.error) {
+        reject(new Error(data.payload.error));
+        return;
+      }
       resolve(
         Array.isArray(data.payload.fields)
           ? (data.payload.fields as NonNullable<PlatformDevice['fields']>)
@@ -284,6 +289,10 @@ function requestEmbeddedDeviceFieldsOnce(
       );
     };
 
+    const timeout = window.setTimeout(() => {
+      window.removeEventListener('message', handleMessage);
+      reject(new Error('设备字段加载超时'));
+    }, 15000);
     window.addEventListener('message', handleMessage);
     window.parent.postMessage(
       {
@@ -540,7 +549,6 @@ export function FieldPicker({
   );
 
   const platformDeviceGroups = usePlatformDeviceStore((s) => s.groups ?? []);
-  const loadedPlatformGroupIds = usePlatformDeviceStore((s) => s.loadedGroupIds ?? []);
   const platformDevices = usePlatformDeviceStore((s) => s.devices ?? []);
   const platformFields = usePlatformFieldStore((s) => s.fields ?? []);
 
@@ -549,7 +557,8 @@ export function FieldPicker({
   const [draftCode, setDraftCode] = useState('');
   const transformTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const historyPreviewRequestRef = useRef<AbortController | null>(null);
-  const requestedDeviceFieldsRef = useRef(new Set<string>());
+  const [fieldRetry, setFieldRetry] = useState(0);
+  const [fieldStatus, setFieldStatus] = useState<{ loading?: boolean; error?: string }>({});
   const invalidHistoryResetKeyRef = useRef<string | null>(null);
   const [deviceSelectorOpen, setDeviceSelectorOpen] = useState(false);
   const [selectedPlatformGroupId, setSelectedPlatformGroupId] = useState('');
@@ -773,73 +782,7 @@ export function FieldPicker({
   }, [deviceSources, hasTemplateFieldCatalog, isDeviceScopedGroup, selectedDataSourceId]);
   const isTemplateDeviceSelection =
     hasTemplateFieldCatalog && isDeviceScopedGroup && isTemplateDeviceSource(selectedDeviceSource);
-  const pendingPlatformGroupIds = useMemo(() => {
-    if (!isEmbeddedMode || !isDeviceScopedGroup || isTemplateDeviceSelection) return [];
-    if (window.parent === window) return [];
-    const loadedGroupIds = new Set(loadedPlatformGroupIds);
-
-    const selectedDeviceNeedsLookup =
-      Boolean(selectedPlatformDeviceId) &&
-      !platformDevices.some((device) => device.deviceId === selectedPlatformDeviceId);
-
-    if (selectedDeviceNeedsLookup && platformDeviceGroups.length > 0) {
-      return platformDeviceGroups
-        .map((group) => group.groupId)
-        .filter((groupId) => groupId && !loadedGroupIds.has(groupId));
-    }
-
-    if (!selectedPlatformGroupId || selectedPlatformGroupId === ALL_DEVICE_GROUP_ID) return [];
-    return loadedGroupIds.has(selectedPlatformGroupId) ? [] : [selectedPlatformGroupId];
-  }, [
-    isDeviceScopedGroup,
-    isEmbeddedMode,
-    isTemplateDeviceSelection,
-    loadedPlatformGroupIds,
-    platformDeviceGroups,
-    platformDevices,
-    selectedPlatformDeviceId,
-    selectedPlatformGroupId,
-  ]);
-  const isPlatformDeviceListLoading =
-    isEmbeddedMode &&
-    isDeviceScopedGroup &&
-    !isTemplateDeviceSelection &&
-    pendingPlatformGroupIds.length > 0;
-
-  useEffect(() => {
-    if (!isPlatformDeviceListLoading) return;
-
-    const pendingGroupIds = new Set(pendingPlatformGroupIds);
-    const handleMessage = (event: MessageEvent) => {
-      const data = event.data as
-        | { type?: string; payload?: { groupId?: string; devices?: unknown[] } }
-        | undefined;
-      if (data?.type !== 'tv:devices-by-group') return;
-
-      const payload = data.payload;
-      if (!payload?.groupId || !pendingGroupIds.has(payload.groupId)) return;
-      if (!Array.isArray(payload.devices)) return;
-
-      usePlatformDeviceStore.getState().setDevicesForGroup(payload.groupId, payload.devices as any);
-    };
-
-    window.addEventListener('message', handleMessage);
-    pendingPlatformGroupIds.forEach((groupId) => {
-      window.parent.postMessage(
-        {
-          type: 'thingsvis:requestDevicesByGroup',
-          payload: { groupId },
-        },
-        '*',
-      );
-    });
-
-    return () => {
-      window.removeEventListener('message', handleMessage);
-    };
-  }, [isPlatformDeviceListLoading, pendingPlatformGroupIds]);
-
-  // 当选中的设备不在 store 中时，主动向宿主请求该设备元数据，无需等待缓慢的"加载全部分组"流程
+  // 分组筛选由分页弹窗处理。恢复已有绑定时只查目标设备。
   useEffect(() => {
     if (!isEmbeddedMode || !isDeviceScopedGroup || isTemplateDeviceSelection) return;
     if (!selectedPlatformDeviceId) return;
@@ -1361,10 +1304,6 @@ export function FieldPicker({
     selectedHistoryConfig?.timeRange,
   ]);
 
-  const handleDevicesLoaded = useCallback((groupId: string, devices: PlatformDevice[]) => {
-    usePlatformDeviceStore.getState().setDevicesForGroup(groupId, devices);
-  }, []);
-
   const handleDeviceGroupsLoaded = useCallback((groups: PlatformDeviceGroup[]) => {
     usePlatformDeviceStore.getState().setGroups(groups);
   }, []);
@@ -1372,6 +1311,7 @@ export function FieldPicker({
   const handleDeviceSelect = useCallback(
     (device: PlatformDevice) => {
       const dataSourceId = getDeviceDataSourceId(device.deviceId);
+      usePlatformDeviceStore.getState().upsertDevice(device);
       ensurePlatformDeviceDataSource(device);
       if (device.groupId) setSelectedPlatformGroupId(device.groupId);
       safeOnChange({ dataSourceId, fieldPath: '' });
@@ -1379,33 +1319,32 @@ export function FieldPicker({
     [safeOnChange],
   );
 
-  const selectedDeviceFieldRequestKey = selectedDeviceSource
-    ? [
-        selectedDeviceSource.deviceId,
-        selectedDeviceSource.templateId ?? '',
-        selectedDeviceSource.deviceConfigId ?? '',
-      ].join(':')
-    : '';
+  const deviceId = selectedDeviceSource?.deviceId;
+  const templateId = selectedDeviceSource?.templateId;
+  const deviceConfigId = selectedDeviceSource?.deviceConfigId;
 
   useEffect(() => {
-    if (!isDeviceScopedGroup) return;
-    if (!selectedDeviceSource?.deviceId) return;
-    if (window.parent === window) return;
-    if (requestedDeviceFieldsRef.current.has(selectedDeviceFieldRequestKey)) return;
-    requestedDeviceFieldsRef.current.add(selectedDeviceFieldRequestKey);
+    if (!isDeviceScopedGroup || !deviceId || window.parent === window) {
+      setFieldStatus({});
+      return;
+    }
 
     let active = true;
-    void requestEmbeddedDeviceFieldsOnce(selectedDeviceSource).then((fields) => {
-      if (!active) {
-        requestedDeviceFieldsRef.current.delete(selectedDeviceFieldRequestKey);
-        return;
-      }
-      usePlatformDeviceStore.getState().updateDeviceFields(selectedDeviceSource.deviceId, fields);
-    });
+    setFieldStatus({ loading: true });
+    void requestEmbeddedDeviceFieldsOnce({ deviceId, templateId, deviceConfigId }).then(
+      (fields) => {
+        if (!active) return;
+        usePlatformDeviceStore.getState().updateDeviceFields(deviceId, fields);
+        setFieldStatus({});
+      },
+      (err: Error) => {
+        if (active) setFieldStatus({ error: err.message });
+      },
+    );
     return () => {
       active = false;
     };
-  }, [isDeviceScopedGroup, selectedDeviceFieldRequestKey]);
+  }, [isDeviceScopedGroup, deviceId, templateId, deviceConfigId, fieldRetry]);
 
   const handleTransformChange = (code: string) => {
     if (!effectiveDataSourceId || !selectedFieldPathForPicker) return;
@@ -1611,9 +1550,26 @@ export function FieldPicker({
             selectedDeviceId={selectedDeviceSource?.deviceId}
             onGroupChange={setSelectedPlatformGroupId}
             onGroupsLoaded={handleDeviceGroupsLoaded}
-            onDevicesLoaded={handleDevicesLoaded}
+            summaryOnly
             onSelect={handleDeviceSelect}
           />
+          {fieldStatus.loading && !selectedDeviceSource?.fields.length && (
+            <div className="text-xs text-muted-foreground" role="status">
+              正在加载设备字段…
+            </div>
+          )}
+          {fieldStatus.error && (
+            <div className="text-xs text-destructive" role="alert">
+              {fieldStatus.error}
+              <button
+                type="button"
+                className="ml-2 text-primary"
+                onClick={() => setFieldRetry((n) => n + 1)}
+              >
+                重试
+              </button>
+            </div>
+          )}
         </div>
       )}
 

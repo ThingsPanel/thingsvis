@@ -74,6 +74,9 @@ interface PlatformDeviceState {
   /** Completely replace the device definitions */
   setDevices: (devices: PlatformDevice[]) => void;
 
+  /** A picker selection is one row, not a complete group or catalog. */
+  upsertDevice: (device: PlatformDevice) => void;
+
   setSelectedDeviceId: (deviceId: string) => void;
 
   /** Replace devices belonging to one group and mark the group as loaded */
@@ -124,15 +127,13 @@ function areGroupsEqual(left: PlatformDeviceGroup[], right: PlatformDeviceGroup[
   });
 }
 
+function normalizeDevice(device: PlatformDevice): PlatformDevice {
+  const groupId = normalizeGroupId(device.groupId, device.groupName);
+  return { ...device, groupId, groupName: normalizeGroupName(device.groupName, groupId) };
+}
+
 function normalizeDevices(devices: PlatformDevice[]): PlatformDevice[] {
-  return devices.map((device) => {
-    const groupId = normalizeGroupId(device.groupId, device.groupName);
-    return {
-      ...device,
-      groupId,
-      groupName: normalizeGroupName(device.groupName, groupId),
-    };
-  });
+  return devices.map(normalizeDevice);
 }
 
 function hasFields(device: PlatformDevice | undefined): boolean {
@@ -219,6 +220,26 @@ export const usePlatformDeviceStore = create<PlatformDeviceState>((set) => ({
 
   setSelectedDeviceId: (deviceId) =>
     set((state) => (state.selectedDeviceId === deviceId ? state : { selectedDeviceId: deviceId })),
+
+  upsertDevice: (device) =>
+    set((state) => {
+      const index = state.devices.findIndex((item) => item.deviceId === device.deviceId);
+      const previous = state.devices[index];
+      const normalized = normalizeDevice(device);
+      if (!previous) return { devices: [...state.devices, normalized] };
+      const devices = state.devices.slice();
+      devices[index] =
+        device.deviceConfigId !== previous.deviceConfigId
+          ? normalized
+          : mergeDeviceMetadata(
+              {
+                ...normalized,
+                presets: normalized.presets?.length ? normalized.presets : previous.presets,
+              },
+              previous,
+            );
+      return { devices };
+    }),
 
   setDevicesForGroup: (groupId, devices) => {
     const normalizedGroupId = normalizeGroupId(groupId);
