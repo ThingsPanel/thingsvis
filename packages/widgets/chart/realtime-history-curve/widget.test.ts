@@ -344,6 +344,7 @@ describe('chart/realtime-history-curve widget runtime', () => {
     await vi.waitFor(() =>
       expect(chartMock.options.at(-1)?.series?.[0]?.data?.length).toBeGreaterThanOrEqual(36),
     );
+    expect(chartMock.options.at(-1)?.series?.[0]?.data).not.toContainEqual([expect.any(Number), null]);
     expect(chartMock.options.at(-1)?.series?.[0]?.name).toBe('示例曲线');
     expect(chartMock.options.at(-1)?.legend?.formatter('示例曲线')).toBe('示例曲线');
     expect(fetchMock).not.toHaveBeenCalled();
@@ -746,6 +747,14 @@ describe('chart/realtime-history-curve widget runtime', () => {
     expect(option.xAxis.axisLabel).toMatchObject({ color: '#eef2ff', fontSize: 12 });
     expect(option.xAxis.splitLine.lineStyle.color).toBe('#334155');
     expect(option.series[0].lineStyle.color).toBe('#6965db');
+    const themed = buildChartOption(
+      legacyConfig,
+      [{ key: 'temperature', points: [{ time: 1000, value: 8 }], comparison: [] }],
+      { fg: '#eef2ff', axis: '#334155', series: ['#91cc75'] } as any,
+      true,
+      ['#91cc75'],
+    ) as any;
+    expect(themed.series[0].lineStyle.color).toBe('#91cc75');
 
     const titledOption = buildChartOption(
       {

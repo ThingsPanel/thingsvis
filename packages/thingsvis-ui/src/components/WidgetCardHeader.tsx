@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ICardStyle } from '@thingsvis/schema';
-import { resolveCardTitle, shouldShowCardHeader } from '../utils/cardStyle';
+import { cardHeading, resolveCardTitle, shouldShowCardHeader } from '../utils/cardStyle';
 
 export interface WidgetCardHeaderProps {
   card?: ICardStyle;
@@ -22,15 +22,17 @@ export const WidgetCardHeader: React.FC<WidgetCardHeaderProps> = ({
   const showSubtitle = card?.showSubtitle === true && !!subtitle;
 
   return (
-    <div style={{ flex: '0 0 auto', marginBottom: 12 }}>
+    <div style={{ flex: '0 0 auto', marginBottom: cardHeading.gap }}>
       {title ? (
         <div
+          title={title}
           style={{
             fontSize: card?.titleFontSize ?? 16,
             fontWeight: 600,
-            lineHeight: 1.2,
+            lineHeight: 1.5,
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
             color: titleColor,
-            fontFamily: 'Inter, "Noto Sans SC", "Noto Sans", sans-serif',
+            fontFamily: cardHeading.font,
           }}
         >
           {title}
@@ -39,11 +41,12 @@ export const WidgetCardHeader: React.FC<WidgetCardHeaderProps> = ({
       {showSubtitle ? (
         <div
           style={{
-            marginTop: 6,
-            fontSize: 12,
+            marginTop: title ? cardHeading.subtitleGap : 0,
+            fontSize: cardHeading.caption,
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
             lineHeight: 1.4,
             color: subtitleColor,
-            fontFamily: 'Inter, "Noto Sans SC", "Noto Sans", sans-serif',
+            fontFamily: cardHeading.font,
           }}
         >
           {subtitle}

@@ -72,11 +72,12 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors, lo
   const titleColor = colors.textPrimary;
   const detailColor = colors.textSecondary;
   const metaColor = colors.textMuted;
-  const rowBg = withAlpha(colors.fg, 0.025);
+  const standard = !!element.closest('[data-widget-density]');
+  const rowBg = standard ? 'transparent' : withAlpha(colors.fg, 0.025);
   const rowBorder = withAlpha(colors.fg, 0.06);
-  const compactPadding = "12px 14px";
-  const compactGap = 8;
-  const radius = 6;
+  const compactPadding = standard ? "10px 0" : "12px 14px";
+  const compactGap = standard ? 0 : 8;
+  const radius = standard ? 0 : 6;
 
   element.style.cssText = `
     width: 100%;
@@ -84,7 +85,7 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors, lo
     box-sizing: border-box;
     overflow: visible;
     border-radius: inherit;
-    font-family: Inter, Noto Sans SC, Noto Sans, sans-serif;
+    font-family: var(--w-font, Inter, Noto Sans SC, Noto Sans, sans-serif);
   `;
 
   if (items.length === 0) {
@@ -153,12 +154,12 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors, lo
     const item = rawItem as Record<string, unknown>;
     const accent = getLevelColor(item.level, colors);
     const isCritical = String(item.level ?? "").toLowerCase() === "critical";
-    const pulseStyle = isCritical
+    const pulseStyle = standard ? "" : isCritical
       ? `--pulse-ring:${withAlpha(accent, 0.14)};animation:tv-alert-pulse 2s ease-in-out infinite;`
       : `box-shadow:0 0 0 6px ${withAlpha(accent, 0.14)};`;
 
     const source = props.showSource && item.source ? `
-      <span style="color:${metaColor};font-size:${props.timeFontSize}px;flex-shrink:0;">${escapeHtml(item.source)}</span>
+      <span style="color:${metaColor};font-size:${props.timeFontSize}px;min-width:0;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.source)}</span>
     ` : "";
     const timeText = formatTimeStr(item.time);
     const time = props.showTime && timeText ? `
@@ -181,7 +182,7 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors, lo
         padding:${compactPadding};
         border-radius:${radius}px;
         background:${rowBg};
-        border:1px solid ${rowBorder};
+        ${standard ? 'min-height:var(--w-list-height);box-sizing:border-box;border-bottom:1px solid var(--w-border);' : `border:1px solid ${rowBorder};`}
         flex:0 0 auto;
       ">
         <div style="
@@ -215,8 +216,8 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors, lo
             ">${escapeHtml(item.title)}</div>
             ${time}
           </div>
-          ${detail}
-          ${source ? `
+          ${standard ? `<div style="display:flex;align-items:baseline;gap:8px;justify-content:space-between;overflow-wrap:anywhere">${detail}${source}</div>` : detail}
+          ${!standard && source ? `
             <div style="
               display:flex;
               align-items:center;
@@ -241,7 +242,7 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors, lo
     gap:${compactGap}px;
     overflow-y:auto;
     overflow-x:hidden;
-    padding:2px;
+    padding:${standard ? 0 : 2}px;
   `;
   scrollContainer.innerHTML = rows.join("");
   element.innerHTML = "";

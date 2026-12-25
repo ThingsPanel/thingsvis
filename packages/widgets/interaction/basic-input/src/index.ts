@@ -36,9 +36,9 @@ function readInputValue(input: HTMLInputElement): string | number {
 function renderInput(element: HTMLElement, props: Props, colors: WidgetColors, emit?: (event: string, data: unknown) => void): void {
   const textPrimary = props.textColor || colors.fg;
   const textSecondary = withAlpha(textPrimary, 0.6);
-  const borderColor = props.borderColor || withAlpha(textPrimary, 0.15);
+  const borderColor = props.borderColor || 'var(--w-control-border, ' + withAlpha(textPrimary, 0.15) + ')';
   const accentColor = props.accentColor || colors.primary;
-  const inputBg = withAlpha(textPrimary, 0.05);
+  const inputBg = element.closest('[data-widget-density]') ? colors.surface : withAlpha(textPrimary, 0.05);
   
   element.style.cssText = `
     width: 100%;
@@ -46,7 +46,7 @@ function renderInput(element: HTMLElement, props: Props, colors: WidgetColors, e
     box-sizing: border-box;
     overflow: hidden;
     border-radius: inherit;
-    font-family: Inter, Noto Sans SC, Noto Sans, sans-serif;
+    font-family: var(--w-font, Inter, Noto Sans SC, Noto Sans, sans-serif);
   `;
   
   const labelHtml = props.label ? `
@@ -66,7 +66,7 @@ function renderInput(element: HTMLElement, props: Props, colors: WidgetColors, e
       justify-content: center;
       width: 100%;
       height: 100%;
-      padding: 6px 10px;
+      padding: ${element.closest('[data-widget-density]') ? '0' : '6px 10px'};
       box-sizing: border-box;
     ">
       ${labelHtml}
@@ -81,9 +81,11 @@ function renderInput(element: HTMLElement, props: Props, colors: WidgetColors, e
           font-size: ${props.fontSize}px;
           color: ${textPrimary};
           background: ${inputBg};
-          border: 1.5px solid ${borderColor};
-          border-radius: 6px;
-          padding: 6px 10px;
+          height: var(--w-control-height, auto);
+          min-height: 0;
+          border: 1px solid ${borderColor};
+          border-radius: ${props.borderRadius}px;
+          padding: 6px var(--w-control-inset, 10px);
           outline: none;
           opacity: ${props.disabled ? 0.5 : 1};
           transition: border-color 0.15s;

@@ -176,7 +176,7 @@ function renderSwitch(
     box-sizing: border-box;
     overflow: hidden;
     border-radius: inherit;
-    font-family: Inter, Noto Sans SC, Noto Sans, sans-serif;
+    font-family: var(--w-font, Inter, Noto Sans SC, Noto Sans, sans-serif);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   `;

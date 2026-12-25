@@ -47,8 +47,8 @@ function normalizeSelectValue(value: unknown): string {
 
 function renderSelect(element: HTMLElement, props: Props, colors: WidgetColors, emit?: (event: string, data: unknown) => void): void {
   const textPrimary = props.textColor || colors.fg;
-  const borderColor = props.borderColor || withAlpha(textPrimary, 0.15);
-  const selectBg = withAlpha(textPrimary, 0.05);
+  const borderColor = props.borderColor || 'var(--w-control-border, ' + withAlpha(textPrimary, 0.15) + ')';
+  const selectBg = element.closest('[data-widget-density]') ? colors.surface : withAlpha(textPrimary, 0.05);
   
   element.style.cssText = `
     width: 100%;
@@ -56,7 +56,9 @@ function renderSelect(element: HTMLElement, props: Props, colors: WidgetColors, 
     box-sizing: border-box;
     overflow: hidden;
     border-radius: inherit;
-    font-family: Inter, Noto Sans SC, Noto Sans, sans-serif;
+    display: flex;
+    align-items: center;
+    font-family: var(--w-font, Inter, Noto Sans SC, Noto Sans, sans-serif);
   `;
   
   const options = parseOptions(props.options);
@@ -73,14 +75,14 @@ function renderSelect(element: HTMLElement, props: Props, colors: WidgetColors, 
       ${props.disabled ? 'disabled' : ''}
       style="
         width: 100%;
-        height: 100%;
+        height: min(100%, var(--w-control-height, 100%));
         font-size: ${props.fontSize}px;
         font-family: inherit;
         background: ${selectBg};
         color: ${textPrimary};
         border: 1px solid ${borderColor};
-        border-radius: 6px;
-        padding: 0 32px 0 10px;
+        border-radius: ${props.borderRadius}px;
+        padding: 0 32px 0 var(--w-control-inset, 10px);
         box-sizing: border-box;
         cursor: ${props.disabled ? 'not-allowed' : 'pointer'};
         opacity: ${props.disabled ? 0.5 : 1};

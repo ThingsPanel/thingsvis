@@ -61,6 +61,7 @@ export function useEditorDragDrop(markDirty: () => void) {
       try {
         const { entry } = await loadWidget(componentType);
         const defaultProps = resolveInitialWidgetProps({
+          componentType,
           schema: entry.schema,
           standaloneDefaults: entry.standaloneDefaults,
           previewDefaults: entry.previewDefaults,
@@ -118,6 +119,7 @@ export function useEditorDragDrop(markDirty: () => void) {
       try {
         const { entry } = await loadWidget(componentType);
         const defaultProps = resolveInitialWidgetProps({
+          componentType,
           schema: entry.schema,
           standaloneDefaults: entry.standaloneDefaults,
           previewDefaults: entry.previewDefaults,

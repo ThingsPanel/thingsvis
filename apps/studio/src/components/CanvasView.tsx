@@ -728,6 +728,7 @@ const CanvasView = forwardRef<
       ...(initialSize ? { size: initialSize } : {}),
       props: {
         ...resolveInitialWidgetProps({
+          componentType: snippetEntry ? undefined : entry.type,
           schema: moduleDefs?.schema,
           standaloneDefaults: moduleDefs?.standaloneDefaults,
           previewDefaults: moduleDefs?.previewDefaults,
@@ -873,6 +874,7 @@ const CanvasView = forwardRef<
         position: { x: 0, y: 0 },
         ...(initialSize ? { size: initialSize } : {}),
         props: resolveInitialWidgetProps({
+          componentType,
           schema: moduleDefs?.schema,
           standaloneDefaults: moduleDefs?.standaloneDefaults,
           previewDefaults: moduleDefs?.previewDefaults,

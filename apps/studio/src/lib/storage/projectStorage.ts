@@ -5,6 +5,7 @@
  * Handles project CRUD operations and export/import functionality.
  */
 
+import { NEW_CANVAS_THEME } from '@thingsvis/schema';
 import { createStore, get, set, del, keys } from 'idb-keyval';
 import { ProjectFileSchema, type ProjectFile } from './schemas';
 import { STORAGE_CONSTANTS } from './constants';
@@ -221,6 +222,8 @@ export function createNewProject(name = 'Untitled Project'): ProjectFile {
     },
     canvas: {
       mode: 'fixed',
+      theme: NEW_CANVAS_THEME,
+      gridGap: 16,
       width: 1920,
       height: 1080,
     },

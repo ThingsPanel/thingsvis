@@ -253,6 +253,7 @@ function renderList(element: HTMLElement, props: Props): void {
     const row = rows[i]!;
     const rowEl = document.createElement('div');
     rowEl.style.display = 'grid';
+    rowEl.style.minHeight = 'var(--w-row-height, auto)';
     rowEl.style.alignItems = 'center';
     rowEl.style.columnGap = `${colGapPx}px`;
     rowEl.style.boxSizing = 'border-box';

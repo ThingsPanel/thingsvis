@@ -27,8 +27,17 @@ function resolveColor(value: string | undefined, fallback: string): string {
 function renderBadge(element: HTMLElement, props: Props): void {
   const shell = element.firstElementChild as HTMLDivElement | null;
   if (!shell) return;
-  const tone = toneMap[props.tone];
+  const standard = element.closest('[data-widget-density]');
+  const tone = standard
+    ? { bg: 'transparent', text: 'var(--w-text-primary)', border: 'var(--w-border)' }
+    : toneMap[props.tone];
   shell.textContent = props.text;
+  if (standard) {
+    const token = { default: 'offline', success: 'online', warning: 'warning', danger: 'critical', info: 'info' }[props.tone];
+    const mark = document.createElement('span');
+    mark.style.cssText = 'width:7px;height:7px;flex:none;border-radius:50%;margin-right:6px;background:var(--w-status-' + token + ')';
+    shell.prepend(mark);
+  }
   shell.style.width = '100%';
   shell.style.height = '100%';
   shell.style.boxSizing = 'border-box';

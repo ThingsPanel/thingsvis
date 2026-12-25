@@ -180,9 +180,9 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
   const itemName = dataEntry?.name ?? '';
   const hasData = dataEntry !== null;
   const simpleThresholds: GaugeThreshold[] = [
-    { value: lowMax, label: '', color: lowColor },
-    { value: mediumMax, label: '', color: mediumColor },
-    { value: rangeMax, label: '', color: highColor },
+    { value: lowMax, label: '', color: lowColor || colors.statusOnline },
+    { value: mediumMax, label: '', color: mediumColor || colors.statusWarning },
+    { value: rangeMax, label: '', color: highColor || colors.statusCritical },
   ];
   const aqiThresholds: GaugeThreshold[] = [
     { value: 50, label: '优', color: '#00e400' },

@@ -57,15 +57,15 @@ type SeriesState = {
   comparisonError?: string;
 };
 const PREVIEW_SERIES_KEY = '__thingsvis_preview__';
-const SERIES_COLORS = ['#6965db', '#91cc75', '#fac858', '#ee6666', '#73c0de', '#3ba272'];
 
-function createPreviewState(now = Date.now()): SeriesState {
+function createPreviewState(data: RealtimeHistoryConfig['data']): SeriesState {
+  const { start, end } = getTimeBounds(data);
   const pointCount = 36;
-  const step = 2 * 60 * 1000;
+  const step = Math.max(1, (end - start) / (pointCount - 1));
   return {
     key: PREVIEW_SERIES_KEY,
     points: Array.from({ length: pointCount }, (_, index) => ({
-      time: now - (pointCount - 1 - index) * step,
+      time: Math.round(end - (pointCount - 1 - index) * step),
       value: Number(
         (52 + Math.sin(index / 3.2) * 8 + Math.cos(index / 7) * 4 + (index % 9 === 0 ? 3 : 0)).toFixed(2),
       ),
@@ -75,6 +75,7 @@ function createPreviewState(now = Date.now()): SeriesState {
 }
 
 function resolveSeriesStyle(
+  palette: readonly string[],
   config: RealtimeHistoryConfig,
   key: string,
   index: number,
@@ -84,7 +85,7 @@ function resolveSeriesStyle(
       name: key,
       unit: '',
       decimals: 2,
-      color: SERIES_COLORS[index % SERIES_COLORS.length]!,
+      color: palette[index % palette.length]!,
       lineWidth: 2,
       curve: 'straight',
       showPoints: 'auto',
@@ -210,12 +211,14 @@ export function buildChartOption(
   states: SeriesState[],
   colors: ReturnType<typeof resolveWidgetColors>,
   fixedTimeBounds = true,
+  // Legacy dashboards used a fixed palette for metrics without saved styles.
+  palette: readonly string[] = ['#6965db', '#91cc75', '#fac858', '#ee6666', '#73c0de', '#3ba272'],
 ): echarts.EChartsCoreOption {
   const bounds = getTimeBounds(config.data);
   const span = Math.max(1, bounds.end - bounds.start);
   const axisIndex = new Map(config.yAxes.map((axis, index) => [axis.id, index]));
   const seriesStyles = new Map(
-    config.data.metricKeys.map((key, index) => [key, resolveSeriesStyle(config, key, index)]),
+    config.data.metricKeys.map((key, index) => [key, resolveSeriesStyle(palette, config, key, index)]),
   );
   const legendKeys = states.some((state) => state.key === PREVIEW_SERIES_KEY)
     ? [PREVIEW_SERIES_KEY]
@@ -224,17 +227,21 @@ export function buildChartOption(
       : states.map((state) => state.key);
   const inferredAxisUnits = new Map<string, string>();
   states.forEach((state, stateIndex) => {
-    const style = seriesStyles.get(state.key) ?? resolveSeriesStyle(config, state.key, stateIndex);
+    const style = seriesStyles.get(state.key) ?? resolveSeriesStyle(palette, config, state.key, stateIndex);
     if (style.unit && !inferredAxisUnits.has(style.yAxisId))
       inferredAxisUnits.set(style.yAxisId, style.unit);
   });
   const series: any[] = [];
   const visualMap: any[] = [];
   states.forEach((state, stateIndex) => {
-    const style = seriesStyles.get(state.key) ?? resolveSeriesStyle(config, state.key, stateIndex);
+    const style = seriesStyles.get(state.key) ?? resolveSeriesStyle(palette, config, state.key, stateIndex);
     const yAxisIndex = axisIndex.get(style.yAxisId) ?? 0;
     const thresholds = config.analysis.thresholds.filter((item) => item.yAxisId === style.yAxisId);
-    const lineData = processNulls(state.points, config);
+    // Synthetic samples are evenly spaced over the chosen range. Only real
+    // readings should be checked against the device aggregation interval.
+    const lineData = state.key === PREVIEW_SERIES_KEY
+      ? state.points.map(({ time, value }) => [time, value])
+      : processNulls(state.points, config);
     const areaStyle =
       style.areaFill === 'none'
         ? undefined
@@ -376,7 +383,7 @@ export function buildChartOption(
         }
       : automaticGrid;
   return {
-    animation: states.reduce((sum, state) => sum + state.points.length, 0) < 2000,
+    animation: !states.some((state) => state.key === PREVIEW_SERIES_KEY) && states.reduce((sum, state) => sum + state.points.length, 0) < 2000,
     backgroundColor: 'transparent',
     color: colors.series,
     grid: {
@@ -394,7 +401,7 @@ export function buildChartOption(
       textStyle: { color: legendColor, fontSize: styleConfig.legendFontSize },
       selected: Object.fromEntries(
         legendKeys.map((key, index) => {
-          const style = seriesStyles.get(key) ?? resolveSeriesStyle(config, key, index);
+          const style = seriesStyles.get(key) ?? resolveSeriesStyle(palette, config, key, index);
           return [seriesLabel(style, key), !style.hidden];
         }),
       ),
@@ -402,13 +409,13 @@ export function buildChartOption(
         const entry = legendKeys.find(
           (key) =>
             seriesLabel(
-              seriesStyles.get(key) ?? resolveSeriesStyle(config, key, legendKeys.indexOf(key)),
+              seriesStyles.get(key) ?? resolveSeriesStyle(palette, config, key, legendKeys.indexOf(key)),
               key,
             ) === name,
         );
         if (!entry) return name === 'bound' ? '历史数据' : name;
         return legendLabel(
-          seriesStyles.get(entry) ?? resolveSeriesStyle(config, entry, legendKeys.indexOf(entry)),
+          seriesStyles.get(entry) ?? resolveSeriesStyle(palette, config, entry, legendKeys.indexOf(entry)),
           entry,
         );
       },
@@ -538,7 +545,7 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
     boxSizing: 'border-box', paddingTop: '0', paddingBottom: '0',
     paddingLeft: '16px', paddingRight: '38px', appearance: 'none',
     border: '1px solid var(--w-surface-border,rgba(130,145,165,.35))',
-    borderRadius: '18px', background: 'var(--w-surface,rgba(255,255,255,.12))',
+    borderRadius: 'var(--w-control-radius, 18px)', background: 'var(--w-surface,rgba(255,255,255,.12))',
     backdropFilter: 'blur(12px)', color: 'var(--w-text-primary,var(--w-fg,#263345))',
     font: '12px system-ui', cursor: 'pointer',
   });
@@ -577,7 +584,7 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
   mobileTrigger.className = 'tv-history-mobile-trigger';
   mobileTrigger.setAttribute('aria-haspopup', 'dialog');
   mobileTrigger.style.cssText =
-    'position:absolute;right:12px;top:6px;z-index:7;max-width:calc(100% - 24px);height:30px;padding:0 12px;border:1px solid var(--w-surface-border,rgba(130,145,165,.35));border-radius:18px;background:var(--w-surface,rgba(255,255,255,.12));backdrop-filter:blur(12px);color:var(--w-text-primary,var(--w-fg,#263345));font:12px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+    'position:absolute;right:12px;top:6px;z-index:7;max-width:calc(100% - 24px);height:30px;padding:0 12px;border:1px solid var(--w-surface-border,rgba(130,145,165,.35));border-radius:var(--w-control-radius,18px);background:var(--w-surface,rgba(255,255,255,.12));backdrop-filter:blur(12px);color:var(--w-text-primary,var(--w-fg,#263345));font:12px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
   element.appendChild(mobileTrigger);
   const mobileOverlay = document.createElement('div');
   mobileOverlay.className = 'tv-history-mobile-overlay';
@@ -615,10 +622,10 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
   startLabel.appendChild(startInput);
   endLabel.appendChild(endInput);
   const customError = document.createElement('div');
-  customError.style.cssText = 'color:#bd3030;min-height:16px';
+  customError.style.cssText = 'color:var(--w-status-critical,#bd3030);min-height:16px';
   const applyButton = document.createElement('button');
   applyButton.type = 'button';
-  applyButton.style.cssText = 'padding:4px 10px;border:0;border-radius:4px;background:#4f63d9;color:#fff;cursor:pointer';
+  applyButton.style.cssText = 'padding:4px 10px;border:0;border-radius:4px;background:var(--w-primary,#4f63d9);color:#fff;cursor:pointer';
   customPanel.append(startLabel, endLabel, customError, applyButton);
   const setStatus = (message: string, noData = false) => {
     status.textContent = message;
@@ -712,8 +719,9 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
       chartHost.style.top = `${headerHeight}px`;
       chart.resize();
       chart.setOption(buildChartOption(
-        activeConfig(), states, resolveWidgetColors(element),
+        activeConfig(), states, colors,
         props.data === undefined && activeConfig().data.deviceId !== '__template__',
+        element.closest('[data-widget-density]') ? colors.series : undefined,
       ), {
         notMerge: true,
       });
@@ -792,14 +800,14 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
     }
     if (config.data.deviceId === '__template__') {
       controller?.abort();
-      states = [createPreviewState()];
+      states = [createPreviewState(config.data)];
       setStatus('');
       draw();
       return;
     }
     if (!config.data.deviceId || !config.data.metricKeys.length) {
       states =
-        !config.data.deviceId && config.data.metricKeys.length === 0 ? [createPreviewState()] : [];
+        !config.data.deviceId && config.data.metricKeys.length === 0 ? [createPreviewState(config.data)] : [];
       setStatus(states.length > 0 ? '' : text.empty || '请选择设备和指标字段');
       draw();
       return;
@@ -916,6 +924,19 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
     mobileTrigger.focus();
   };
   mobileTrigger.onclick = () => {
+    // The range sheet lives under body, outside the dashboard token scope.
+    const colors = resolveWidgetColors(element);
+    mobileOverlay.style.color = colors.textPrimary;
+    mobileSheet.style.background = colors.surface;
+    mobileSheet.style.borderRadius = '8px 8px 0 0';
+    mobileChoices.style.background = colors.surface;
+    mobileChoices.style.borderRadius = '4px';
+    mobileClose.style.color = colors.textSecondary;
+    mobileOverlay.style.setProperty('--w-primary', colors.primary);
+    mobileOverlay.style.setProperty('--w-surface', colors.surface);
+    mobileOverlay.style.setProperty('--w-text-primary', colors.textPrimary);
+    mobileOverlay.style.setProperty('--w-surface-border', colors.surfaceBorder);
+    mobileOverlay.style.setProperty('--w-status-critical', colors.statusCritical);
     const english = String(ctx.locale).toLowerCase().startsWith('en');
     mobileHeadingText.textContent = english ? 'Time range' : '选择时间范围';
     mobileChoices.replaceChildren();
@@ -930,10 +951,10 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
       const checkmark = document.createElement('span');
       checkmark.setAttribute('aria-hidden', 'true');
       checkmark.textContent = value === rangeSelect.value ? '✓' : '';
-      checkmark.style.cssText = 'color:#007aff;font:600 20px system-ui';
+      checkmark.style.cssText = 'color:var(--w-primary);font:600 20px system-ui';
       choice.append(choiceLabel, checkmark);
       choice.style.cssText =
-        'display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;border:0;border-bottom:1px solid #e5e5ea;background:#fff;color:#1c1c1e;text-align:left;font:15px -apple-system,BlinkMacSystemFont,system-ui;cursor:pointer';
+        'display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;border:0;border-bottom:1px solid var(--w-surface-border);background:var(--w-surface);color:var(--w-text-primary);text-align:left;font:15px -apple-system,BlinkMacSystemFont,system-ui;cursor:pointer';
       if (value === 'custom') choice.style.borderBottom = '0';
       choice.onclick = () => {
         rangeSelect.value = value;

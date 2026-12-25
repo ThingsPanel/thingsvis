@@ -7,6 +7,19 @@ import {
 
 describe('initial widget node defaults', () => {
   it('enables the theme card only for host-surface data and chart widgets', () => {
+    for (const id of [
+      'basic/table',
+      'basic/paged-table',
+      'basic/list',
+      'custom/device-status-card',
+      'custom/alert-list',
+      'interaction/quick-entry-list',
+    ]) {
+      expect(createDefaultWidgetBaseStyle(id)).toMatchObject({
+        stylePreset: 'standard',
+        card: { enabled: true, appearance: 'auto' },
+      });
+    }
     expect(createDefaultWidgetBaseStyle('interaction/value-card')).toMatchObject({
       card: { enabled: true, appearance: 'auto' },
     });

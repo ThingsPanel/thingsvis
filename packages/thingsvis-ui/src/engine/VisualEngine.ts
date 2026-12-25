@@ -1,3 +1,4 @@
+import { createCanvasThemeOverrideStyle } from '../utils/canvasThemeOverrides';
 import type { KernelStore, KernelState, NodeState, ConnectionState } from '@thingsvis/kernel';
 import type { WidgetMainModule } from '@thingsvis/schema';
 import { DEFAULT_CANVAS_THEME } from '@thingsvis/schema';
@@ -15,6 +16,7 @@ import { WidgetErrorBoundary } from '../components/WidgetErrorBoundary';
 import { DomBridge } from '../components/DomBridge';
 import { syncWidgetThemeColorOverrides } from '../utils/widgetThemeColorOverrides';
 import {
+  widgetDensity,
   AUTO_CARD_STYLE,
   createCardHeaderElement,
   isAutoCardStyle,
@@ -269,6 +271,7 @@ export class VisualEngine {
   private eventBus = new EventBus();
 
   // Track the last canvas theme written to overlayRoot to avoid redundant DOM writes
+  private appliedOverrides: Record<string, string> = {};
   private lastAppliedCanvasTheme = '';
 
   // Defer React root teardown so sync() never unmounts during an in-flight React render.
@@ -720,6 +723,7 @@ export class VisualEngine {
     if (this.overlayRoot && this.overlayRoot.parentElement) {
       this.overlayRoot.parentElement.removeChild(this.overlayRoot);
     }
+    this.appliedOverrides = {};
     this.overlayRoot = undefined;
     this.containerEl = undefined;
 
@@ -785,7 +789,18 @@ export class VisualEngine {
       if (this.overlayRoot) {
         const currentTheme =
           (this.store.getState().page as any)?.config?.theme ?? DEFAULT_CANVAS_THEME;
-        if (currentTheme !== this.lastAppliedCanvasTheme) {
+        const overrides = createCanvasThemeOverrideStyle(
+          (this.store.getState().page as any)?.config?.themeOverrides,
+        ) as Record<string, string>;
+        if (currentTheme !== this.lastAppliedCanvasTheme ||
+            JSON.stringify(overrides) !== JSON.stringify(this.appliedOverrides)) {
+          for (const key of Object.keys(this.appliedOverrides)) {
+            if (!(key in overrides)) this.overlayRoot.style.removeProperty(key);
+          }
+          for (const [key, value] of Object.entries(overrides)) {
+            this.overlayRoot.style.setProperty(key, value);
+          }
+          this.appliedOverrides = overrides;
           this.overlayRoot.dataset['canvasTheme'] = currentTheme;
           this.lastAppliedCanvasTheme = currentTheme;
           this.lastNodePropsCache.clear();
@@ -1609,6 +1624,13 @@ export class VisualEngine {
       schema.type === 'basic/straight-line' || schema.type === 'basic/triangle';
     const baseStyle = usesIntrinsicShapeStyle ? {} : schema.baseStyle || {};
     const autoCardStyle = isAutoCardStyle(baseStyle);
+    const density = widgetDensity(
+      schema.baseStyle, schema.size?.width ?? 320,
+      this.appliedOverrides['--w-density'],
+    );
+    if (density) box.dataset.widgetDensity = density;
+    else delete box.dataset.widgetDensity;
+    box.dataset.widgetType = schema.type;
     const isCircle = schema.type === 'basic/circle';
 
     // Background
@@ -1628,23 +1650,20 @@ export class VisualEngine {
       box.style.backgroundImage = '';
     }
 
-    // Border
-    if (baseStyle.border) {
-      box.style.borderWidth =
-        baseStyle.border.width !== undefined ? `${baseStyle.border.width}px` : '';
-      box.style.borderColor = baseStyle.border.color || '';
-      box.style.borderStyle = baseStyle.border.style || 'solid';
-      box.style.borderRadius = isCircle
-        ? '50%'
-        : baseStyle.border.radius !== undefined
-          ? `${baseStyle.border.radius}px`
-          : '';
-    } else {
-      box.style.borderWidth = autoCardStyle ? '1px' : '';
-      box.style.borderColor = autoCardStyle ? AUTO_CARD_STYLE.borderColor : '';
-      box.style.borderStyle = autoCardStyle ? 'solid' : '';
-      box.style.borderRadius = isCircle ? '50%' : autoCardStyle ? '10px' : '';
-    }
+    // Resolve each field independently, matching GridNodeItem. Zero is explicit.
+    const border = baseStyle.border;
+    box.style.borderWidth = border?.width != null
+      ? `${border.width}px`
+      : autoCardStyle ? '1px' : '';
+    box.style.borderColor = border?.color ?? (autoCardStyle ? AUTO_CARD_STYLE.borderColor : '');
+    box.style.borderStyle = border?.width != null
+      ? border.style ?? 'solid'
+      : autoCardStyle ? 'solid' : '';
+    box.style.borderRadius = isCircle
+      ? '50%'
+      : border?.radius != null
+        ? `${border.radius}px`
+        : autoCardStyle ? AUTO_CARD_STYLE.radius : '';
 
     // Shadow
     if (baseStyle.shadow) {
@@ -1662,7 +1681,7 @@ export class VisualEngine {
       box.style.padding = `${baseStyle.padding}px`;
       box.style.boxSizing = 'border-box';
     } else {
-      box.style.padding = autoCardStyle ? 'var(--w-card-padding, 6px)' : '';
+      box.style.padding = autoCardStyle ? AUTO_CARD_STYLE.padding : '';
       box.style.boxSizing = autoCardStyle ? 'border-box' : '';
     }
 

@@ -148,9 +148,9 @@ export function CanvasSettingsPanel({
                     aria-pressed={isSelected}
                     aria-label={t(tOpt.i18nKey as any) || tOpt.fallbackLabel}
                     className={cn(
-                      'group relative flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f6cbd] focus-visible:ring-offset-2',
+                      'group relative flex flex-col items-center gap-2 p-3 rounded-md border-2 transition-all text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                       isSelected
-                        ? 'border-[#0f6cbd] bg-white shadow-sm'
+                        ? 'border-primary bg-background shadow-sm'
                         : 'border-muted/30 bg-muted/20 hover:border-muted-foreground/30 hover:bg-muted/40',
                     )}
                   >
@@ -176,26 +176,67 @@ export function CanvasSettingsPanel({
                     <span
                       className={cn(
                         'text-xs font-semibold transition-colors truncate w-full',
-                        isSelected ? 'text-[#0f6cbd]' : 'text-muted-foreground',
+                        isSelected ? 'text-primary' : 'text-muted-foreground',
                       )}
                     >
                       {t(tOpt.i18nKey as any) || tOpt.fallbackLabel}
                     </span>
                     {isSelected && (
-                      <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#0f6cbd] ring-2 ring-white" />
+                      <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary ring-2 ring-white" />
                     )}
                   </button>
                 );
               })}
             </div>
-            <details open className="mt-4 rounded-lg border border-border bg-muted/20 p-3">
-              <summary className="cursor-pointer list-none text-sm font-medium">
-                <div className="text-sm font-medium">{t('canvas.themeOverrides')}</div>
+            <details className="mt-4 rounded-md border border-border bg-muted/20 p-3">
+              <summary className="cursor-pointer text-sm font-medium">
+                <span>{t('canvas.themeOverrides')}</span>
                 <div className="mt-1 text-[11px] leading-4 text-muted-foreground">
                   {t('canvas.themeOverridesHint')}
                 </div>
               </summary>
               <div className="mt-3 space-y-3">
+                <label className="flex items-center justify-between text-xs">
+                  {t('canvas.density')}
+                  <select
+                    className="rounded border bg-background px-2 py-1"
+                    value={themeOverrides.density ?? ''}
+                    onChange={(e) => updateThemeOverride('density', e.target.value)}
+                  >
+                    <option value="">{t('canvas.densityAuto')}</option>
+                    <option value="standard">{t('canvas.densityStandard')}</option>
+                    <option value="compact">{t('canvas.densityCompact')}</option>
+                    <option value="touch">{t('canvas.densityTouch')}</option>
+                  </select>
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  {(['cardPadding', 'cardRadius'] as const).map((key) => {
+                    const max = key === 'cardPadding' ? 32 : 16;
+                    return (
+                      <label key={key} className="space-y-1 text-xs text-muted-foreground">
+                        {t(key === 'cardPadding' ? 'canvas.cardPadding' : 'canvas.cardRadius')}
+                        <input
+                          className="w-full rounded border bg-background px-2 py-1"
+                          type="number"
+                          min={0}
+                          max={max}
+                          placeholder={t('canvas.densityAuto')}
+                          value={themeOverrides[key] ?? ''}
+                          onChange={(e) =>
+                            updateThemeOverride(
+                              key,
+                              e.target.value === ''
+                                ? ''
+                                : String(
+                                    Math.min(max, Math.max(0, Math.round(e.target.valueAsNumber))),
+                                  ),
+                            )
+                          }
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   {(
                     [
@@ -206,6 +247,20 @@ export function CanvasSettingsPanel({
                       ['primary', 'themePrimary'],
                       ['border', 'themeBorder'],
                       ['statusWarning', 'themeStatusWarning'],
+                      ['surfaceBorder', 'themeSurfaceBorder'],
+                      ['axis', 'themeAxis'],
+                      ['statusOnline', 'themeStatusOnline'],
+                      ['statusOffline', 'themeStatusOffline'],
+                      ['statusMaintenance', 'themeStatusMaintenance'],
+                      ['statusCritical', 'themeStatusCritical'],
+                      ['statusInfo', 'themeStatusInfo'],
+                      ['statusSuccess', 'themeStatusSuccess'],
+                      ['series1', 'themeSeries1'],
+                      ['series2', 'themeSeries2'],
+                      ['series3', 'themeSeries3'],
+                      ['series4', 'themeSeries4'],
+                      ['series5', 'themeSeries5'],
+                      ['series6', 'themeSeries6'],
                     ] as const
                   ).map(([key, labelKey]) => (
                     <div key={key} className="space-y-1">

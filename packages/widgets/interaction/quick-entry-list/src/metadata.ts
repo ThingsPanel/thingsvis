@@ -6,6 +6,6 @@ export const metadata = {
   version: '1.0.0',
   order: 30,
   resizable: true,
-  defaultSize: { width: 420, height: 360 },
+  defaultSize: { width: 360, height: 248 },
   constraints: { minWidth: 260, minHeight: 160 },
 } as const;

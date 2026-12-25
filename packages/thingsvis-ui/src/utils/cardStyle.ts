@@ -18,9 +18,11 @@ export const AUTO_CARD_STYLE = {
   // the theme surface token, with the canvas background only as a legacy
   // fallback for themes that do not define one.
   background: 'var(--w-surface, var(--w-bg, transparent))',
-  borderColor: 'var(--w-border, transparent)',
+  borderColor: 'var(--w-surface-border, var(--w-border, transparent))',
+  radius: 'var(--w-card-radius, 10px)',
+  padding: 'var(--w-card-padding, 6px)',
   shadow: 'var(--w-card-shadow, 0 2px 8px rgba(15, 23, 42, 0.08))',
-  titleColor: 'var(--w-fg, #0f172a)',
+  titleColor: 'var(--w-text-primary, var(--w-fg, #0f172a))',
   subtitleColor: 'var(--w-card-subtitle, var(--w-fg, #64748b))',
 } as const;
 
@@ -134,6 +136,26 @@ export function removeCardStyleDefaults(baseStyle: Partial<IBaseStyle> = {}): Pa
   return next;
 }
 
+export function widgetDensity(
+  baseStyle: Partial<IBaseStyle> | undefined,
+  width: number,
+  density?: unknown,
+): 'touch' | 'compact' | 'standard' | undefined {
+  if (baseStyle?.stylePreset !== 'standard') return undefined;
+  if (density === 'touch') return 'touch';
+  // Controls in the same toolbar must keep the same height even at different widths.
+  if (density === 'compact' ||
+      (density !== 'standard' && baseStyle.card?.enabled && width < 320)) return 'compact';
+  return 'standard';
+}
+
+export const cardHeading = {
+  font: 'var(--w-font, Inter, "Noto Sans SC", sans-serif)',
+  gap: 'var(--w-content-gap, 12px)',
+  subtitleGap: 'var(--w-label-gap, 4px)',
+  caption: 'var(--w-caption-size, 12px)',
+} as const;
+
 export function syncCardHeaderElement(
   headerEl: HTMLElement,
   card: ICardStyle | undefined,
@@ -154,9 +176,10 @@ export function syncCardHeaderElement(
     titleEl.style.display = title ? 'block' : 'none';
     titleEl.style.fontSize = `${card.titleFontSize ?? 16}px`;
     titleEl.style.fontWeight = '600';
-    titleEl.style.lineHeight = '1.2';
+    titleEl.style.lineHeight = '1.5';
+    titleEl.title = title;
     titleEl.style.color = titleColor;
-    titleEl.style.fontFamily = 'Inter, "Noto Sans SC", "Noto Sans", sans-serif';
+    titleEl.style.fontFamily = cardHeading.font;
   }
 
   if (subtitleEl) {
@@ -164,11 +187,11 @@ export function syncCardHeaderElement(
     const showSubtitle = card.showSubtitle === true && !!subtitle;
     subtitleEl.style.display = showSubtitle ? 'block' : 'none';
     subtitleEl.textContent = subtitle;
-    subtitleEl.style.marginTop = '6px';
-    subtitleEl.style.fontSize = '12px';
+    subtitleEl.style.marginTop = title ? cardHeading.subtitleGap : '0';
+    subtitleEl.style.fontSize = cardHeading.caption;
     subtitleEl.style.lineHeight = '1.4';
     subtitleEl.style.color = subtitleColor;
-    subtitleEl.style.fontFamily = 'Inter, "Noto Sans SC", "Noto Sans", sans-serif';
+    subtitleEl.style.fontFamily = cardHeading.font;
   }
 }
 
@@ -176,7 +199,7 @@ export function createCardHeaderElement(): HTMLDivElement {
   const headerEl = document.createElement('div');
   headerEl.dataset.cardShellHeader = 'true';
   headerEl.style.flex = '0 0 auto';
-  headerEl.style.marginBottom = '6px';
+  headerEl.style.marginBottom = cardHeading.gap;
 
   const titleEl = document.createElement('div');
   titleEl.dataset.cardShellTitle = 'true';
@@ -184,6 +207,9 @@ export function createCardHeaderElement(): HTMLDivElement {
   const subtitleEl = document.createElement('div');
   subtitleEl.dataset.cardShellSubtitle = 'true';
 
+  for (const el of [titleEl, subtitleEl]) {
+    el.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  }
   headerEl.append(titleEl, subtitleEl);
   return headerEl;
 }

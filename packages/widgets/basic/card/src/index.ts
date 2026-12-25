@@ -41,9 +41,9 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
   root.style.display = 'flex';
   root.style.flexDirection = 'column';
   root.style.justifyContent = 'space-between';
-  root.style.padding = `${props.paddingSize}px`;
-  root.style.borderRadius = `${props.cornerRadius}px`;
-  root.style.border = `${props.borderWidth}px solid ${props.borderColor}`;
+  root.style.padding = props.paddingSize == null ? 'var(--w-card-padding, 16px)' : `${props.paddingSize}px`;
+  root.style.borderRadius = props.cornerRadius == null ? 'var(--w-card-radius, 6px)' : `${props.cornerRadius}px`;
+  root.style.border = `${props.borderWidth}px solid ${resolveColor(props.borderColor, colors.surfaceBorder)}`;
   root.style.background = withAlpha(resolveColor(props.fillColor, colors.surface || colors.bg || '#ffffff'), props.fillOpacity);
   root.style.boxShadow = props.shadowEnabled
     ? `0 ${props.shadowOffsetY}px ${props.shadowBlur}px ${props.shadowColor}`
@@ -53,26 +53,27 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
   if (title) {
     title.textContent = props.title;
     title.style.fontSize = `${props.titleFontSize}px`;
-    title.style.fontWeight = '700';
-    title.style.lineHeight = '1.2';
-    title.style.color = resolveColor(props.titleColor, colors.fg || '#0f172a');
+    title.style.fontWeight = '600';
+    title.style.lineHeight = '1.5';
+    title.style.color = resolveColor(props.titleColor, colors.textPrimary || '#0f172a');
   }
 
   if (subtitle) {
     subtitle.textContent = props.subtitle;
     subtitle.style.display = props.showSubtitle ? 'block' : 'none';
-    subtitle.style.marginTop = '6px';
+    subtitle.style.marginTop = 'var(--w-label-gap, 6px)';
     subtitle.style.fontSize = '12px';
     subtitle.style.lineHeight = '1.4';
-    subtitle.style.color = resolveColor(props.subtitleColor, 'rgba(100, 116, 139, 0.9)');
+    subtitle.style.color = resolveColor(props.subtitleColor, colors.textSecondary);
   }
 
   if (body) {
     body.textContent = props.body;
-    body.style.marginTop = '14px';
-    body.style.fontSize = '13px';
+    body.style.marginTop = 'var(--w-content-gap, 14px)';
+    body.style.fontSize = '14px';
+    body.style.overflow = 'auto';
     body.style.lineHeight = '1.6';
-    body.style.color = resolveColor(props.bodyColor, colors.fg || '#334155');
+    body.style.color = resolveColor(props.bodyColor, colors.textPrimary || '#334155');
     body.style.whiteSpace = 'pre-wrap';
     body.style.wordBreak = 'break-word';
     body.style.flex = '1 1 auto';

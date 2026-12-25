@@ -12,7 +12,36 @@
  *   4. Zero TypeScript changes required.
  */
 
-/* ─── Theme: dawn (light default) ─────────────────────────────────────────── */
+/* Iris: independent action, status and chart colors. */
+[data-canvas-theme="violet"] {
+  --w-bg: #f7f8fa;
+  --w-artboard-gradient: none;
+  --w-surface: #fff;
+  --w-surface-border: #e0e1e6;
+  --w-surface-shadow: rgba(28,32,36,.12);
+  --w-fg: #1c2024;
+  --w-text-primary: var(--w-fg);
+  --w-text-secondary: #60646c;
+  --w-text-muted: #68707b;
+  --w-axis: #e8e8ec;
+  --w-primary: #5b5bd6;
+  --w-border: var(--w-surface-border);
+  --w-series-1: #4269d0;
+  --w-series-2: #f4bd4a;
+  --w-series-3: #ff725c;
+  --w-series-4: #6cc5b0;
+  --w-series-5: #a463f2;
+  --w-series-6: #ff8ab7;
+  --w-status-online: #43a047;
+  --w-status-warning: #ffa600;
+  --w-status-offline: #9e9e9e;
+  --w-status-maintenance: #039be5;
+  --w-status-critical: #db4437;
+  --w-status-info: #039be5;
+  --w-status-success: #43a047;
+}
+
+/* ─── Theme: dawn (legacy light) ─────────────────────────────────────────── */
 [data-canvas-theme="dawn"] {
   /* Dawn leaves the page/artboard transparent unless a page background is set.
    * The editor workspace or embedding host owns the surrounding UI surface. */
@@ -244,3 +273,56 @@
   --w-card-shadow: 0 2px 8px color-mix(in srgb, var(--w-fg) 12%, transparent);
   --w-card-subtitle: color-mix(in srgb, var(--w-fg) 68%, transparent);
 }
+
+/* Scoped to new components. Density is independent of the palette. */
+[data-widget-density] {
+  --w-font: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --w-inset: 16px;
+  --w-content-gap: 12px;
+  --w-inline-gap: 8px;
+  --w-label-gap: 4px;
+  --w-control-height: 36px;
+  --w-control-inset: 12px;
+  --w-row-height: 40px;
+  --w-list-height: 60px;
+  --w-control-radius: 4px;
+  --w-table-header: color-mix(in srgb, var(--w-text-primary) 4%, var(--w-surface));
+  --w-caption-size: 13px;
+  --w-reading-size: 32px;
+  --w-card-padding: var(--w-custom-inset, var(--w-inset));
+  --w-card-radius: var(--w-custom-radius, 6px);
+  --w-card-shadow: none;
+  --w-card-subtitle: var(--w-text-secondary);
+  --w-hover: color-mix(in srgb, var(--w-primary) 7%, transparent);
+  --w-selected: color-mix(in srgb, var(--w-primary) 12%, var(--w-surface));
+  --w-control-border: color-mix(in srgb, var(--w-text-secondary) 58%, var(--w-surface));
+  font: 400 14px/1.5 var(--w-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--w-text-primary);
+}
+[data-widget-density="compact"] {
+  --w-inset: 12px;
+  --w-content-gap: 8px;
+  --w-control-height: 32px;
+  --w-control-inset: 8px;
+  --w-row-height: 36px;
+  --w-list-height: 56px;
+  --w-caption-size: 12px;
+  --w-reading-size: 28px;
+}
+[data-widget-density="touch"] {
+  --w-inset: 12px;
+  --w-control-height: 44px;
+  --w-row-height: 44px;
+  --w-list-height: 64px;
+  --w-reading-size: 28px;
+}
+[data-widget-density] :is(input, button, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--w-primary) !important;
+  outline-offset: -2px;
+}
+[data-widget-density] :is(button, select):enabled:hover {
+  box-shadow: inset 0 0 0 999px var(--w-hover);
+}
+[data-widget-density] button:enabled:active { filter: brightness(.94); }
+[data-widget-density] :is(input, select, button):disabled { cursor: not-allowed; }

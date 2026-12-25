@@ -519,6 +519,9 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
     const fallbackTheme = (kernelState.page as any)?.config?.theme;
     const normalizedTheme = validateCanvasTheme(theme || fallbackTheme);
     const themeOverrideStyle = createCanvasThemeOverrideStyle(pageConfig?.themeOverrides);
+    const themeKey = JSON.stringify(themeOverrideStyle);
+    const density = (pageConfig?.themeOverrides as { density?: string } | undefined)?.density
+        ?? (containerWidth > 0 && containerWidth <= 600 ? 'touch' : undefined);
 
     // Widget mounting and its scheduled chart resize must finish before a host reveals the frame.
     useEffect(() => {
@@ -586,6 +589,7 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
             onDragOver={handleDragOver}
             onDrop={handleDrop}
             style={{
+                ...themeOverrideStyle,
                 width: canvasW,
                 minHeight: canvasMinH,
                 position: 'relative',
@@ -669,6 +673,8 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
                         interactive={interactive}
                         isSelected={selectedIds.includes(node.id)}
                         theme={normalizedTheme}
+                        themeKey={themeKey}
+                        density={density}
                         widgetMode={widgetMode}
                         locale={locale}
                         actionRuntime={actionRuntime}

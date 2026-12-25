@@ -13,7 +13,7 @@ import { PropertyResolver } from '../engine/PropertyResolver';
 import { buildEmit, type ActionRuntime } from '../engine/executeActions';
 import { WidgetErrorBoundary } from './WidgetErrorBoundary';
 import { createWidgetThemeColorOverrideStyle } from '../utils/widgetThemeColorOverrides';
-import { AUTO_CARD_STYLE, isAutoCardStyle, isCardModeEnabled, withColorOpacity } from '../utils/cardStyle';
+import { widgetDensity, AUTO_CARD_STYLE, isAutoCardStyle, isCardModeEnabled, withColorOpacity } from '../utils/cardStyle';
 import { WidgetCardHeader } from './WidgetCardHeader';
 import type { IBaseStyle } from '@thingsvis/schema';
 
@@ -63,6 +63,8 @@ export interface GridNodeItemProps {
     interactive: boolean;
     isSelected: boolean;
     theme?: string;
+    density?: string;
+    themeKey?: string;
     /** Widget runtime mode forwarded to DOM overlays */
     widgetMode?: WidgetOverlayContext['mode'];
     /** Explicit locale forwarded into the overlay context */
@@ -207,6 +209,8 @@ export const GridNodeItem: React.FC<GridNodeItemProps> = ({
     interactive,
     isSelected,
     theme,
+    density,
+    themeKey,
     widgetMode = 'view',
     locale,
     onDragStart,
@@ -437,7 +441,7 @@ export const GridNodeItem: React.FC<GridNodeItemProps> = ({
         );
         overlayRef.current.update(ctx);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [actionRuntime, locale, runtimeSnapshot, updateKey, theme, store, widgetMode]);
+    }, [actionRuntime, locale, runtimeSnapshot, updateKey, theme, themeKey, density, store, widgetMode]);
 
     // ── Drag handling ─────────────────────────────────────────────────────────
 
@@ -567,6 +571,8 @@ export const GridNodeItem: React.FC<GridNodeItemProps> = ({
             <div
                 data-node-id={nodeId}
                 data-overlay-node-id={nodeId}
+                data-widget-density={widgetDensity(nodeState?.schemaRef?.baseStyle, renderW, density)}
+                data-widget-type={nodeState?.schemaRef?.type}
                 onMouseDown={handleMouseDown}
                 onClick={handlePreviewClick}
                 onDoubleClick={handleDoubleClick}
@@ -601,9 +607,9 @@ export const GridNodeItem: React.FC<GridNodeItemProps> = ({
                         : (autoCardStyle ? 'solid' : undefined),
                     borderRadius: isCircle
                         ? '50%'
-                        : outerBorderRadius > 0
+                        : nodeBaseStyle.border?.radius != null
                         ? `${outerBorderRadius}px`
-                        : (autoCardStyle ? '10px' : undefined),
+                        : (autoCardStyle ? AUTO_CARD_STYLE.radius : undefined),
                     boxShadow: nodeBaseStyle.shadow?.blur != null
                         ? `${nodeBaseStyle.shadow.offsetX ?? 0}px ${nodeBaseStyle.shadow.offsetY ?? 0}px ${nodeBaseStyle.shadow.blur}px ${nodeBaseStyle.shadow.color ?? 'rgba(0,0,0,0.2)'}`
                         : (autoCardStyle ? AUTO_CARD_STYLE.shadow : undefined),
@@ -618,11 +624,11 @@ export const GridNodeItem: React.FC<GridNodeItemProps> = ({
                         boxSizing: 'border-box',
                         borderRadius: isCircle
                             ? '50%'
-                            : innerClipRadius > 0
+                            : nodeBaseStyle.border?.radius != null
                             ? `${innerClipRadius}px`
-                            : undefined,
+                            : autoCardStyle ? AUTO_CARD_STYLE.radius : undefined,
                         overflow: 'hidden',
-                        padding: nodeBaseStyle.padding != null ? `${nodeBaseStyle.padding}px` : (autoCardStyle ? 'var(--w-card-padding, 6px)' : undefined),
+                        padding: nodeBaseStyle.padding != null ? `${nodeBaseStyle.padding}px` : (autoCardStyle ? AUTO_CARD_STYLE.padding : undefined),
                         display: cardModeEnabled ? 'flex' : undefined,
                         flexDirection: cardModeEnabled ? 'column' : undefined,
                     }}
@@ -712,6 +718,7 @@ export default React.memo(GridNodeItem, (prev, next) => {
         prev.interactive === next.interactive &&
         prev.isSelected === next.isSelected &&
         prev.theme === next.theme &&
+        prev.density === next.density && prev.themeKey === next.themeKey &&
         prev.pixelRect.x === next.pixelRect.x &&
         prev.pixelRect.y === next.pixelRect.y &&
         prev.pixelRect.width === next.pixelRect.width &&

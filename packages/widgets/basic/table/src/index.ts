@@ -81,15 +81,15 @@ function renderTable(element: HTMLElement, props: Props, colors: WidgetColors): 
   
   // Resolve Auto Colors
   const textPrimary = colors.fg;
-  const textSecondary = withAlpha(textPrimary, 0.75);
+  const textSecondary = colors.textSecondary || withAlpha(textPrimary, 0.75);
   const borderColor =
     rowBorderColorRaw === 'auto' || !rowBorderColorRaw
-      ? withAlpha(textPrimary, 0.08)
+      ? 'var(--w-border, ' + withAlpha(textPrimary, 0.08) + ')'
       : rowBorderColorRaw;
   const rowHoverBg = withAlpha(textPrimary, 0.04);
   
   const finalHeaderColor = headerColor === 'auto' ? textSecondary : headerColor;
-  const finalHeaderBgColor = headerBgColor === 'auto' ? withAlpha(textPrimary, 0.06) : headerBgColor;
+  const finalHeaderBgColor = headerBgColor === 'auto' ? 'var(--w-table-header, ' + withAlpha(textPrimary, 0.06) + ')' : headerBgColor;
   const finalBodyColor = bodyColor === 'auto' ? textPrimary : bodyColor;
   const finalStripeColor = stripeColor === 'auto' ? withAlpha(textPrimary, 0.02) : stripeColor;
   
@@ -102,7 +102,7 @@ function renderTable(element: HTMLElement, props: Props, colors: WidgetColors): 
     flex-direction: column;
     overflow: hidden;
     border-radius: inherit;
-    font-family: Inter, Noto Sans SC, Noto Sans, sans-serif;
+    font-family: var(--w-font, Inter, Noto Sans SC, Noto Sans, sans-serif);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   `;
@@ -127,7 +127,7 @@ function renderTable(element: HTMLElement, props: Props, colors: WidgetColors): 
       const title = col.title || col.key;
       tableHtml += `<th style="
         text-align: ${col.align || 'left'};
-        padding: ${cellPadding}px;
+        box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;
         font-weight: ${headerWeight};
         font-size: ${headerFontSize}px;
         color: ${finalHeaderColor};
@@ -159,7 +159,7 @@ function renderTable(element: HTMLElement, props: Props, colors: WidgetColors): 
         const align = col.align || 'left';
         tableHtml += `<td style="
           text-align: ${align};
-          padding: ${cellPadding}px;
+          box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;
           color: ${finalBodyColor};
           font-weight: ${bodyWeight};
           font-size: ${bodyFontSize}px;
@@ -177,7 +177,7 @@ function renderTable(element: HTMLElement, props: Props, colors: WidgetColors): 
     // Empty state
     const colCount = columns?.length || 1;
     tableHtml += `<tr><td colspan="${colCount}" style="
-      padding: ${cellPadding}px;
+      box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;
       text-align: center;
       color: ${textSecondary};
       font-style: italic;

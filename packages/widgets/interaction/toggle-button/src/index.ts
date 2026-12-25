@@ -42,13 +42,15 @@ function renderToggleButton(
     box-sizing: border-box;
     overflow: hidden;
     border-radius: inherit;
-    font-family: Inter, Noto Sans SC, Noto Sans, sans-serif;
+    display: flex;
+    align-items: center;
+    font-family: var(--w-font, Inter, Noto Sans SC, Noto Sans, sans-serif);
   `;
 
   element.innerHTML = `
     <button type="button" data-tv-toggle-btn style="
       width: 100%;
-      height: 100%;
+      height: min(100%, var(--w-control-height, 100%));
       font-size: ${props.fontSize}px;
       font-weight: 500;
       font-family: inherit;
@@ -64,7 +66,7 @@ function renderToggleButton(
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      padding: 0 16px;
+      padding: 0 var(--w-control-inset, 16px);
     " ${props.disabled ? 'disabled' : ''}>${label}</button>
   `;
 

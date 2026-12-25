@@ -11,6 +11,28 @@ import { resolveInitialWidgetProps } from './resolveInitialWidgetProps';
 const mockedResolveEditorServiceConfig = vi.mocked(resolveEditorServiceConfig);
 
 describe('resolveInitialWidgetProps', () => {
+  it('uses shared defaults only on library insertion and leaves the source props intact', () => {
+    mockedResolveEditorServiceConfig.mockReturnValue({ mode: 'standalone' } as ReturnType<
+      typeof resolveEditorServiceConfig
+    >);
+    const fallbackDefaults = { label: 'Custom', borderRadius: 0 };
+    expect(
+      resolveInitialWidgetProps({ componentType: 'interaction/basic-input', fallbackDefaults }),
+    ).toEqual({ label: 'Custom', borderRadius: 4 });
+    expect(resolveInitialWidgetProps({ fallbackDefaults })).toEqual({
+      label: 'Custom',
+      borderRadius: 0,
+    });
+    const items = [{ title: 'Document', url: '/docs', iconColor: '#333333' }];
+    expect(
+      resolveInitialWidgetProps({
+        componentType: 'interaction/quick-entry-list',
+        fallbackDefaults: { items },
+      }),
+    ).toMatchObject({ items: [{ title: 'Document', url: '/docs', iconColor: '' }] });
+    expect(items[0]?.iconColor).toBe('#333333');
+  });
+
   it('merges standalone defaults over schema defaults in standalone mode', () => {
     mockedResolveEditorServiceConfig.mockReturnValue({
       mode: 'standalone',

@@ -100,7 +100,11 @@ export const Main = defineWidget({
       title.textContent = labels[state];
       svg.setAttribute('aria-label', labels[state]);
       const colorKey = next.useLatest ? latestColorKeys[state] : (`${state}Color` as const);
-      path.setAttribute('fill', next[colorKey]);
+      const token = {
+        active: 'critical', normal: 'online', unknown: 'offline', noHistory: 'offline',
+        warning: 'warning', info: 'info', critical: 'critical',
+      }[state];
+      path.setAttribute('fill', next[colorKey] || 'var(--w-status-' + token + ', currentColor)');
     }
 
     paint(props, context.locale);

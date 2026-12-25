@@ -10,6 +10,13 @@ import { z } from 'zod';
  *   3. Zero TypeScript code changes elsewhere.
  */
 export const CANVAS_THEMES = {
+  violet: {
+    id: 'violet',
+    i18nKey: 'canvas.themeViolet',
+    fallbackLabel: 'Iris',
+    group: 'light' as const,
+    swatch: ['#f7f8fa', '#ffffff', '#5b5bd6', '#43a047', '#ffa600'],
+  },
   dawn: {
     id: 'dawn',
     i18nKey: 'canvas.themeDawn',
@@ -59,7 +66,9 @@ const LEGACY_THEME_ALIASES: Record<string, CanvasThemeId> = {
   frostLight: 'dawn',
 };
 
-/** Default theme applied to new projects */
+/** New projects opt in without changing the fallback for legacy documents. */
+export const NEW_CANVAS_THEME: CanvasThemeId = 'violet';
+/** Compatibility fallback for previously saved and embedded pages. */
 export const DEFAULT_CANVAS_THEME: CanvasThemeId = 'dawn';
 
 /** Ordered list of theme IDs (for UI rendering) */
@@ -72,6 +81,15 @@ export const CANVAS_THEME_IDS = Object.keys(CANVAS_THEMES) as CanvasThemeId[];
  */
 export const CanvasThemeOverridesSchema = z
   .object({
+    density: z.enum(['standard', 'compact', 'touch']).optional(),
+    cardPadding: z
+      .string()
+      .regex(/^(?:[0-9]|[12][0-9]|3[0-2])$/)
+      .optional(),
+    cardRadius: z
+      .string()
+      .regex(/^(?:[0-9]|1[0-6])$/)
+      .optional(),
     bg: z.string().min(1).optional(),
     surface: z.string().min(1).optional(),
     surfaceBorder: z.string().min(1).optional(),

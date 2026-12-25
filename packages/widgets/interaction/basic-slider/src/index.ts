@@ -17,7 +17,7 @@ function renderSlider(element: HTMLElement, props: Props, colors: WidgetColors, 
     box-sizing: border-box;
     overflow: hidden;
     border-radius: inherit;
-    font-family: Inter, Noto Sans SC, Noto Sans, sans-serif;
+    font-family: var(--w-font, Inter, Noto Sans SC, Noto Sans, sans-serif);
   `;
   
   const labelHtml = props.label || props.showValue ? `
@@ -49,7 +49,7 @@ function renderSlider(element: HTMLElement, props: Props, colors: WidgetColors, 
       justify-content: center;
       width: 100%;
       height: 100%;
-      padding: 8px 12px;
+      padding: ${element.closest('[data-widget-density]') ? '0 8px' : '8px 12px'};
       box-sizing: border-box;
     ">
       ${labelHtml}

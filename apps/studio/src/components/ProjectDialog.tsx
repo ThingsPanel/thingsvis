@@ -6,6 +6,7 @@
  * Supports both local storage (unauthenticated) and cloud storage (authenticated).
  */
 
+import { NEW_CANVAS_THEME } from '@thingsvis/schema';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   Dialog,
@@ -239,6 +240,7 @@ export function ProjectDialog({
     try {
       const response = await dashboardsApi.createDashboard({
         name: t.newDashboard,
+        canvasConfig: { theme: NEW_CANVAS_THEME, gridGap: 16, background: 'transparent' },
       });
 
       if (response.error || !response.data) {

@@ -55,9 +55,10 @@ function resolveNavigation(rawUrl: string, target: QuickEntryItem['target']) {
 
 function renderWidget(element: HTMLElement, props: Props, emit?: WidgetOverlayContext['emit']): void {
   element.innerHTML = '';
+  const standard = !!element.closest('[data-widget-density]');
   element.style.cssText = `
     width: 100%; height: 100%; box-sizing: border-box; overflow: hidden;
-    font-family: Inter, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-family: var(--w-font, Inter, "Noto Sans SC", "Microsoft YaHei", sans-serif);
   `;
 
   const root = document.createElement('section');
@@ -66,7 +67,7 @@ function renderWidget(element: HTMLElement, props: Props, emit?: WidgetOverlayCo
   if (props.showTitle && props.title) {
     const heading = document.createElement('div');
     heading.textContent = props.title;
-    heading.style.cssText = `padding:18px ${props.itemPadding}px 8px; color:${props.textColor}; font-size:${props.titleFontSize}px; font-weight:600; line-height:1.4; flex:none;`;
+    heading.style.cssText = `padding:${standard ? '0 0 8px' : `18px ${props.itemPadding}px 8px`}; color:${props.textColor || 'var(--w-text-primary)'}; font-size:${props.titleFontSize}px; font-weight:600; line-height:1.4; flex:none;`;
     root.appendChild(heading);
   }
 
@@ -81,17 +82,17 @@ function renderWidget(element: HTMLElement, props: Props, emit?: WidgetOverlayCo
     entry.setAttribute('role', 'listitem');
     entry.setAttribute('aria-label', item.title);
     entry.style.cssText = `
-      position:relative; display:flex; align-items:center; gap:16px; width:100%;
-      padding:${props.itemPadding}px; border:0; background:transparent; color:inherit;
+      position:relative; display:flex; align-items:center; gap:var(--w-content-gap,16px); width:100%;
+      min-height:var(--w-list-height,auto); padding:${props.itemPadding}px ${standard ? 0 : props.itemPadding}px; border:0; background:transparent; color:inherit;
       text-align:left; font:inherit; cursor:${item.disabled ? 'not-allowed' : 'pointer'};
       opacity:${item.disabled ? 0.5 : 1}; transition:background-color .16s ease; outline:none;
     `;
 
     if (props.showDivider && index > 0) {
-      entry.style.borderTop = `1px solid ${props.dividerColor}`;
+      entry.style.borderTop = `1px solid ${props.dividerColor || 'var(--w-border)'}`;
     }
     entry.addEventListener('mouseenter', () => {
-      if (!item.disabled) entry.style.backgroundColor = props.hoverColor;
+      if (!item.disabled) entry.style.backgroundColor = props.hoverColor || 'var(--w-hover)';
     });
     entry.addEventListener('mouseleave', () => {
       entry.style.backgroundColor = 'transparent';
@@ -106,28 +107,28 @@ function renderWidget(element: HTMLElement, props: Props, emit?: WidgetOverlayCo
     const iconWrap = document.createElement('span');
     iconWrap.style.cssText = `
       flex:0 0 ${props.iconSize}px; width:${props.iconSize}px; height:${props.iconSize}px;
-      display:flex; align-items:center; justify-content:center; border-radius:50%;
-      background:${item.iconBackgroundColor || '#eef1ff'};
+      display:flex; align-items:center; justify-content:center; border-radius:var(--w-control-radius,50%);
+      background:${item.iconBackgroundColor || 'var(--w-selected, #eef1ff)'};
     `;
-    iconWrap.appendChild(createIcon(item.icon || 'link', item.iconColor || '#4f67ff'));
+    iconWrap.appendChild(createIcon(item.icon || 'link', item.iconColor || 'var(--w-primary, #4f67ff)'));
 
     const content = document.createElement('span');
     content.style.cssText = 'display:flex; flex:1; min-width:0; flex-direction:column; gap:4px;';
     const title = document.createElement('span');
     title.textContent = item.title;
-    title.style.cssText = `overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:${props.textColor}; font-size:${props.itemTitleFontSize}px; font-weight:600; line-height:1.4;`;
+    title.style.cssText = `overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:${props.textColor || 'var(--w-text-primary)'}; font-size:${props.itemTitleFontSize}px; font-weight:600; line-height:1.4;`;
     content.appendChild(title);
     if (item.description) {
       const description = document.createElement('span');
       description.textContent = item.description;
-      description.style.cssText = `overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:${props.descriptionColor}; font-size:${props.descriptionFontSize}px; line-height:1.45;`;
+      description.style.cssText = `overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:${props.descriptionColor || 'var(--w-text-secondary)'}; font-size:${props.descriptionFontSize}px; line-height:1.45;`;
       content.appendChild(description);
     }
 
     const chevron = document.createElement('span');
     chevron.textContent = '›';
     chevron.setAttribute('aria-hidden', 'true');
-    chevron.style.cssText = `flex:none; color:${props.descriptionColor}; font:400 30px/1 Arial, sans-serif; transform:translateY(-1px);`;
+    chevron.style.cssText = `flex:none; color:${props.descriptionColor || 'var(--w-text-secondary)'}; font:400 20px/1 Arial, sans-serif; transform:translateY(-1px);`;
 
     entry.append(iconWrap, content, chevron);
     entry.addEventListener('click', () => {

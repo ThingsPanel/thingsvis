@@ -4,7 +4,7 @@ export const metadata = {
   category: 'interaction',
   icon: 'CalendarRange',
   version: '1.0.0',
-  defaultSize: { width: 350, height: 100 },
+  defaultSize: { width: 420, height: 120 },
   resizable: true,
   constraints: { minWidth: 200, minHeight: 40 },
 } as const;

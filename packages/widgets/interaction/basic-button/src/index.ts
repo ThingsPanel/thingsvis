@@ -43,12 +43,16 @@ function renderButton(
   
   // Use theme colors
   const primaryColor = colors.primary || '#3b82f6';
-  const bgColor = colors.bg || '#ffffff';
-  const fgColor = colors.fg || '#000000';
+  const hex = /^#([0-9a-f]{6})$/i.exec(props.fillColor || primaryColor)?.[1];
+  const luminance = hex ? [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+    const c = parseInt(hex.slice(i * 2, i * 2 + 2), 16) / 255;
+    return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  }, 0) : 0;
+  const onFill = element.closest('[data-widget-density]') && luminance > 0.2 ? '#101828' : '#ffffff';
   
   // Determine colors based on variant
   const buttonBg = isOutline || isGhost ? 'transparent' : props.fillColor || primaryColor;
-  const defaultTextColor = isOutline || isGhost ? primaryColor : '#ffffff';
+  const defaultTextColor = isOutline || isGhost ? primaryColor : onFill;
   const buttonColor = props.textColor || defaultTextColor;
   const border = isOutline ? `2px solid ${primaryColor}` : 'none';
   
@@ -58,13 +62,15 @@ function renderButton(
     box-sizing: border-box;
     overflow: hidden;
     border-radius: inherit;
-    font-family: Inter, Noto Sans SC, Noto Sans, sans-serif;
+    display: flex;
+    align-items: center;
+    font-family: var(--w-font, Inter, Noto Sans SC, Noto Sans, sans-serif);
   `;
   
   element.innerHTML = `
     <button style="
       width: 100%;
-      height: 100%;
+      height: min(100%, var(--w-control-height, 100%));
       font-size: ${props.fontSize}px;
       font-weight: 500;
       font-family: inherit;
@@ -80,7 +86,7 @@ function renderButton(
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      padding: 0 16px;
+      padding: 0 var(--w-control-inset, 16px);
     " ${props.disabled ? 'disabled' : ''}>${props.label}</button>
   `;
   

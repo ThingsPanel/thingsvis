@@ -4,7 +4,7 @@ export const metadata = {
   category: "custom",
   icon: "Bell",
   version: "1.0.2",
-  defaultSize: { width: 340, height: 280 },
+  defaultSize: { width: 360, height: 248 },
   resizable: true,
   constraints: { minWidth: 220, minHeight: 140 },
 } as const;

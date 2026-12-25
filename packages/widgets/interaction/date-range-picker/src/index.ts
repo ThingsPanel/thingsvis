@@ -123,9 +123,10 @@ function renderDatePicker(
   const messages = getRuntimeMessages(locale);
   const textPrimary = props.textColor || colors.fg;
   const textSecondary = withAlpha(textPrimary, 0.7);
-  const borderColor = withAlpha(textPrimary, 0.15);
+  const standard = !!element.closest('[data-widget-density]');
+  const borderColor = standard ? 'var(--w-control-border)' : withAlpha(textPrimary, 0.15);
   const borderFocusColor = props.accentColor || colors.primary;
-  const inputBg = withAlpha(textPrimary, 0.05);
+  const inputBg = standard ? colors.surface : withAlpha(textPrimary, 0.05);
   const accentColor = props.accentColor || colors.primary;
   
   const isDarkText = textPrimary.includes('#000') || textPrimary.includes('#111') || textPrimary.includes('rgba(0,') || textPrimary.includes('rgba(17,') || textPrimary.includes('rgb(0,');
@@ -140,7 +141,7 @@ function renderDatePicker(
     justify-content: space-between;
     overflow: hidden;
     border-radius: inherit;
-    font-family: Inter, Noto Sans SC, Noto Sans, sans-serif;
+    font-family: var(--w-font, Inter, Noto Sans SC, Noto Sans, sans-serif);
   `;
   
   const labelHtml = props.label ? `
@@ -180,7 +181,8 @@ function renderDatePicker(
       justify-content: space-between;
       width: 100%;
       height: 100%;
-      padding: 8px 10px;
+      padding: ${standard ? '0' : '8px 10px'};
+      overflow: auto;
       box-sizing: border-box;
       background: transparent;
     ">
@@ -188,7 +190,7 @@ function renderDatePicker(
       <div style="
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: var(--w-inline-gap, 6px);
         width: 100%;
         margin-bottom: ${props.showPresets ? '8px' : '0'};
         flex: 1;
@@ -202,6 +204,7 @@ function renderDatePicker(
             width: 0;
             height: 100%;
             min-height: 28px;
+            max-height: var(--w-control-height, 100%);
             font-size: ${props.fontSize}px;
             font-family: inherit;
             padding: 4px 8px;
@@ -229,6 +232,7 @@ function renderDatePicker(
             width: 0;
             height: 100%;
             min-height: 28px;
+            max-height: var(--w-control-height, 100%);
             font-size: ${props.fontSize}px;
             font-family: inherit;
             padding: 4px 8px;
@@ -246,7 +250,7 @@ function renderDatePicker(
       ${props.showPresets ? `
         <div style="
           display: flex;
-          gap: 6px;
+          gap: var(--w-inline-gap, 6px);
           flex-wrap: wrap;
           flex-shrink: 0;
           flex: 0 0 auto;

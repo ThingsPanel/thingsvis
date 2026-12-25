@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   COMPONENT_CATEGORY_DEFS,
   COMPONENT_ORDER,
+  isLibraryComponentVisible,
   resolveComponentCategory,
   sortComponentsByConfiguredOrder,
 } from './ComponentsList';
@@ -9,6 +10,13 @@ import {
 const renderedCategories = new Set(COMPONENT_CATEGORY_DEFS.map((def) => def.key));
 
 describe('ComponentsList category mapping', () => {
+  it('hides authoring helpers without disabling their runtime definitions', () => {
+    expect(isLibraryComponentVisible('basic/placeholder')).toBe(false);
+    expect(isLibraryComponentVisible('custom/guidance-steps')).toBe(false);
+    expect(isLibraryComponentVisible('interaction/quick-entry-list')).toBe(true);
+    expect(isLibraryComponentVisible('basic/glass-panel')).toBe(true);
+  });
+
   it.each([
     ['basic/text', undefined, 'layout'],
     ['basic/digital-clock', 'basic', 'dataDisplay'],

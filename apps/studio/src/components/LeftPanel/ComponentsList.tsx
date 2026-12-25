@@ -195,6 +195,8 @@ const componentOrderIndex = new globalThis.Map<string, number>(
 
 type CategoryMap = Record<string, RegistryListEntry[]>;
 const HIDDEN_COMPONENT_IDS = new Set([
+  'basic/placeholder',
+  'custom/guidance-steps',
   'basic/analog-clock',
   'basic/container',
   'basic/line',
@@ -203,6 +205,10 @@ const HIDDEN_COMPONENT_IDS = new Set([
   'geo/map-china',
   'decoration/title-decoration',
 ]);
+
+export function isLibraryComponentVisible(id: string): boolean {
+  return !HIDDEN_COMPONENT_IDS.has(id);
+}
 
 export type ComponentCategoryKey = (typeof COMPONENT_CATEGORY_DEFS)[number]['key'];
 const renderedCategoryKeys = new Set<string>(COMPONENT_CATEGORY_DEFS.map((def) => def.key));
@@ -338,8 +344,8 @@ export default function ComponentsList({
     });
   }, []);
 
-  const entries = (registrySnapshot?.entries ?? []).filter(
-    (entry) => !HIDDEN_COMPONENT_IDS.has(entry.componentId),
+  const entries = (registrySnapshot?.entries ?? []).filter((entry) =>
+    isLibraryComponentVisible(entry.componentId),
   );
   const isLoading = registrySnapshot == null && error == null;
 

@@ -48,6 +48,8 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
     maintenance: colors.statusMaintenance,
   }[props.status] ?? colors.primary;
   const progressColor = props.progressColor || statusColor;
+  const standard = !!element.closest('[data-widget-density]');
+  const short = standard && element.clientHeight < 136;
   const surfaceBg = colors.surface;
   const shadowColor = colors.surfaceShadow;
   const titleColor = colors.textPrimary;
@@ -62,7 +64,7 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
     box-sizing: border-box;
     overflow: hidden;
     border-radius: inherit;
-    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-family: var(--w-font, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
   `;
 
   element.innerHTML = `
@@ -70,14 +72,14 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
       width:100%;
       height:100%;
       box-sizing:border-box;
-      border-radius:18px;
+      ${standard ? "justify-content:space-between;overflow:auto;" : `border-radius:18px;
       background:${surfaceBg};
       border:1px solid ${colors.surfaceBorder};
       box-shadow:0 10px 26px ${shadowColor};
-      padding:${compactPadding};
+      padding:${compactPadding};`}
       display:flex;
       flex-direction:column;
-      gap:${gap}px;
+      gap:${standard ? (props.compact || short ? 4 : 8) : gap}px;
     ">
       <div style="
         display:flex;
@@ -96,7 +98,8 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
             text-overflow:ellipsis;
           ">${escapeHtml(props.title)}</div>
           <div style="
-            margin-top:4px;
+            display:${short ? "none" : "block"};
+            margin-top:var(--w-label-gap,4px);
             color:${metaColor};
             font-size:${props.metaFontSize}px;
             white-space:nowrap;
@@ -106,21 +109,21 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
         </div>
         <div style="
           flex:0 0 auto;
-          padding:6px 10px;
+          ${standard ? "display:flex;align-items:center;gap:6px;margin-top:4px;" : `padding:6px 10px;
           border-radius:999px;
           background:${withAlpha(statusColor, 0.12)};
           color:${statusColor};
           font-size:${props.metaFontSize}px;
           font-weight:600;
-          line-height:1;
-        ">${escapeHtml(props.statusLabel)}</div>
+          line-height:1;`}
+        ">${standard ? `<span style="width:7px;height:7px;border-radius:50%;background:${statusColor}"></span>` : ""}${escapeHtml(props.statusLabel)}</div>
       </div>
 
       <div style="
         display:flex;
         align-items:flex-end;
         justify-content:space-between;
-        gap:18px;
+        gap:var(--w-inline-gap,18px);
       ">
         <div>
           <div style="
@@ -160,7 +163,7 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
           display:flex;
           align-items:center;
           justify-content:space-between;
-          margin-bottom:8px;
+          margin-bottom:var(--w-label-gap,8px);
           color:${metaColor};
           font-size:${props.metaFontSize}px;
         ">
@@ -169,7 +172,7 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
         </div>
         <div style="
           width:100%;
-          height:8px;
+          height:${standard ? 5 : 8}px;
           border-radius:999px;
           background:${withAlpha(colors.fg, 0.12)};
           overflow:hidden;
@@ -178,7 +181,7 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
             width:${Math.max(0, Math.min(100, props.progress))}%;
             height:100%;
             border-radius:999px;
-            background:linear-gradient(90deg, ${withAlpha(progressColor, 0.72)}, ${progressColor});
+            background:${standard ? progressColor : `linear-gradient(90deg, ${withAlpha(progressColor, 0.72)}, ${progressColor})`};
           "></div>
         </div>
       </div>

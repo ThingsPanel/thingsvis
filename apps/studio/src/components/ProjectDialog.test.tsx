@@ -98,7 +98,10 @@ it('creates without a project selection and uses the server-returned default own
     (button) => button.textContent === '新建看板',
   )!;
   await act(async () => button.click());
-  expect(mocks.create).toHaveBeenCalledWith({ name: '新建看板' });
+  expect(mocks.create).toHaveBeenCalledWith({
+    name: '新建看板',
+    canvasConfig: { theme: 'violet', gridGap: 16, background: 'transparent' },
+  });
   expect(mocks.switchProject).toHaveBeenCalledWith('default-project');
   expect(onLoad).toHaveBeenCalledWith(
     expect.objectContaining({ meta: expect.objectContaining({ id: 'new' }) }),

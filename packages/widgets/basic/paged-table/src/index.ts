@@ -144,12 +144,12 @@ function renderPagedTable(
     rowBorderColor || (props as unknown as { borderColor?: string }).borderColor || 'auto';
 
   const textPrimary = colors.fg;
-  const textSecondary = withAlpha(textPrimary, 0.75);
+  const textSecondary = colors.textSecondary || withAlpha(textPrimary, 0.75);
   const borderColor =
-    rowBorderColorRaw === 'auto' || !rowBorderColorRaw ? withAlpha(textPrimary, 0.08) : rowBorderColorRaw;
+    rowBorderColorRaw === 'auto' || !rowBorderColorRaw ? 'var(--w-border, ' + withAlpha(textPrimary, 0.08) + ')' : rowBorderColorRaw;
   const rowHoverBg = withAlpha(textPrimary, 0.04);
   const finalHeaderColor = headerColor === 'auto' ? textSecondary : headerColor;
-  const finalHeaderBgColor = headerBgColor === 'auto' ? withAlpha(textPrimary, 0.06) : headerBgColor;
+  const finalHeaderBgColor = headerBgColor === 'auto' ? 'var(--w-table-header, ' + withAlpha(textPrimary, 0.06) + ')' : headerBgColor;
   const finalBodyColor = bodyColor === 'auto' ? textPrimary : bodyColor;
   const finalStripeColor = stripeColor === 'auto' ? withAlpha(textPrimary, 0.02) : stripeColor;
   const scrollOverflow = scrollEnabled !== false ? 'auto' : 'hidden';
@@ -163,7 +163,7 @@ function renderPagedTable(
     flex-direction: column;
     overflow: hidden;
     border-radius: inherit;
-    font-family: Inter, Noto Sans SC, Noto Sans, sans-serif;
+    font-family: var(--w-font, Inter, Noto Sans SC, Noto Sans, sans-serif);
     -webkit-font-smoothing: antialiased;
   `;
 
@@ -179,14 +179,14 @@ function renderPagedTable(
   if (showHeader && columns?.length) {
     html += '<thead><tr>';
     columns.forEach((col: { key?: string; title?: string; align?: string }) => {
-      html += `<th style="text-align:${col.align || 'left'};padding:${cellPadding}px;font-weight:${headerWeight};font-size:${headerFontSize}px;color:${finalHeaderColor};background:${finalHeaderBgColor};border-bottom:${showBorder ? `1px solid ${borderColor}` : 'none'};white-space:nowrap;">${escapeHtml(col.title || col.key)}</th>`;
+      html += `<th style="text-align:${col.align || 'left'};box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;font-weight:${headerWeight};font-size:${headerFontSize}px;color:${finalHeaderColor};background:${finalHeaderBgColor};border-bottom:${showBorder ? `1px solid ${borderColor}` : 'none'};white-space:nowrap;">${escapeHtml(col.title || col.key)}</th>`;
     });
     html += '</tr></thead>';
   }
 
   html += '<tbody>';
   if (state.error) {
-    html += `<tr><td colspan="${columns?.length || 1}" style="padding:${cellPadding}px;text-align:center;color:${textSecondary};font-style:italic;">${escapeHtml(state.error)}</td></tr>`;
+    html += `<tr><td colspan="${columns?.length || 1}" style="box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;text-align:center;color:${textSecondary};font-style:italic;">${escapeHtml(state.error)}</td></tr>`;
   } else if (state.rows.length && columns?.length) {
     state.rows.forEach((row, index) => {
       const isStripe = showStripe && index % 2 === 1;
@@ -194,12 +194,12 @@ function renderPagedTable(
       html += `<tr style="background:${defaultBg};" onmouseover="this.style.background='${rowHoverBg}'" onmouseout="this.style.background='${defaultBg}'">`;
       columns.forEach((col: { key?: string; align?: string }) => {
         const value = resolveCellValue(row, String(col.key || ''));
-        html += `<td style="text-align:${col.align || 'left'};padding:${cellPadding}px;color:${finalBodyColor};font-weight:${bodyWeight};font-size:${bodyFontSize}px;border-bottom:${showBorder ? `1px solid ${borderColor}` : 'none'};white-space:nowrap;">${escapeHtml(value)}</td>`;
+        html += `<td style="text-align:${col.align || 'left'};box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;color:${finalBodyColor};font-weight:${bodyWeight};font-size:${bodyFontSize}px;border-bottom:${showBorder ? `1px solid ${borderColor}` : 'none'};white-space:nowrap;">${escapeHtml(value)}</td>`;
       });
       html += '</tr>';
     });
   } else if (!state.loading) {
-    html += `<tr><td colspan="${columns?.length || 1}" style="padding:${cellPadding}px;text-align:center;color:${textSecondary};font-style:italic;">暂无数据</td></tr>`;
+    html += `<tr><td colspan="${columns?.length || 1}" style="box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;text-align:center;color:${textSecondary};font-style:italic;">暂无数据</td></tr>`;
   }
   html += '</tbody></table></div>';
 

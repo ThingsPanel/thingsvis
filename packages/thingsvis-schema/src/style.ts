@@ -11,6 +11,8 @@ export const CardStyleSchema = z.object({
 });
 
 export const BaseStyleSchema = z.object({
+  /** New inserts opt into shared spacing without restyling legacy documents. */
+  stylePreset: z.literal('standard').optional(),
   background: z
     .object({
       color: z.string().optional(),

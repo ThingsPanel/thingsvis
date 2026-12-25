@@ -14,6 +14,12 @@ export type InitialGridSettings = Pick<GridSettings, 'cols' | 'rowHeight' | 'gap
 export const HOST_SURFACE_WIDGET_TYPES = new Set([
   // Data cards render content only; the host supplies their themed surface.
   'interaction/value-card',
+  'basic/list',
+  'basic/table',
+  'basic/paged-table',
+  'custom/alert-list',
+  'custom/device-status-card',
+  'interaction/quick-entry-list',
   // Charts share the host surface so theme, spacing and hierarchy are consistent.
   'chart/echarts-bar',
   'chart/echarts-gauge',
@@ -31,7 +37,6 @@ export const SELF_SURFACE_WIDGET_TYPES = new Set([
   'interaction/basic-slider',
   'interaction/basic-switch',
   'interaction/date-range-picker',
-  'interaction/quick-entry-list',
   'interaction/toggle-button',
 ]);
 
@@ -48,6 +53,7 @@ export function createDefaultWidgetBaseStyle(widgetType?: string): IBaseStyle {
   const surfaceOwner = resolveWidgetSurfaceOwner(widgetType);
 
   return {
+    stylePreset: 'standard',
     opacity: 1,
     card: {
       enabled: surfaceOwner === 'host',

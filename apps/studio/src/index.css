@@ -84,6 +84,7 @@
    ============================================================================ */
 
 /* ─── Dawn ───────────────────────────────────────────────────────────────── */
+.theme-violet,
 .theme-dawn {
   --w-canvas-bg: 0 0% 100%;
   --w-canvas-dot: 210 15% 94%;
@@ -483,6 +484,7 @@
  * Canvas themes use restrained surfaces and a stable chart palette. The studio
  * chrome inherits these aliases only inside the canvas host.
  */
+.theme-violet,
 .theme-dawn {
   --w-canvas-bg: 210 25% 95%; --w-canvas-dot: 210 20% 88%;
   --background: 210 25% 95%; --foreground: 215 25% 20%;
@@ -746,4 +748,14 @@
 .moveable-guideline .moveable-guideline-inner {
   transform: translateZ(0);
   will-change: transform;
+}
+
+.theme-violet {
+  --w-canvas-bg: 220 23% 97%;
+  --background: 220 23% 97%;
+  --primary: 240 60% 60%;
+  --ring: 240 60% 60%;
+  --accent: 236 88% 97%;
+  --foreground: 210 13% 13%;
+  --border: 230 11% 89%;
 }

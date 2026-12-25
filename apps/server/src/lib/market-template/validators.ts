@@ -16,7 +16,15 @@ import { z } from 'zod';
 // Inline CanvasConfig schema (duplicated from dashboard validator to avoid test path issues)
 // ---------------------------------------------------------------------------
 const LayoutModeSchema = z.enum(['fixed', 'infinite', 'reflow', 'grid']);
-const CanvasThemeSchema = z.enum(['dawn', 'midnight', 'ocean', 'ember', 'aurora', 'frost']);
+const CanvasThemeSchema = z.enum([
+  'violet',
+  'dawn',
+  'midnight',
+  'ocean',
+  'ember',
+  'aurora',
+  'frost',
+]);
 const PreviewScaleModeSchema = z.enum([
   'fit-min',
   'fit-width',
