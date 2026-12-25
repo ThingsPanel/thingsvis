@@ -117,6 +117,22 @@ body:has(.ow) > [data-slot='dialog-content'] {
 .ow-bar:first-child input:hover {
   background: hsl(var(--muted));
 }
+.ow .ow-icon-trigger {
+  padding: 4px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.ow-bar .ow-icon-trigger {
+  margin-right: -8px;
+}
+.ow-icon-trigger svg:last-child {
+  width: 12px;
+  color: var(--soft);
+}
+.ow-preset-name {
+  display: flex;
+  gap: 8px;
+}
 .ow-bar:nth-child(2) {
   justify-self: center;
 }
@@ -651,6 +667,7 @@ body:has(.ow) > [data-slot='dialog-content'] {
   accent-color: var(--violet);
 }
 .ow-choices input:not([type='checkbox']),
+.ow-preset-name input,
 .ow-dialog > input,
 .ow-map select,
 .ow-props-code {

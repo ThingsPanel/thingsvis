@@ -4,6 +4,8 @@ import { boardNodes, rowsFor } from './board';
 import { editableCopy, preset } from './reuse';
 import { snippet } from './model';
 import { blank } from './starter';
+import { widgetIcon } from './WidgetIcon';
+import { BatteryCharging, Layers, Zap } from 'lucide-react';
 import { usePlatformDeviceStore } from '@/lib/stores/platformDeviceStore';
 import { usePlatformFieldStore } from '@/lib/stores/platformFieldStore';
 import { availableFields, describeFields, registerDevices } from './context';
@@ -108,6 +110,18 @@ describe('editable dashboards', () => {
 });
 
 describe('library reuse', () => {
+  it('matches existing names and keeps a manual icon through saving and copying', () => {
+    const definition = { ...blank, name: '储能电池电量', icon: 'power' };
+    expect(widgetIcon(definition.name)).toBe(BatteryCharging);
+    expect(widgetIcon(definition.name, definition.icon)).toBe(Zap);
+    expect(widgetIcon('未命名', undefined, true)).toBe(Layers);
+    const item = LibrarySaveSchema.parse({ widgetId, baseVersion: 0, definition, bindings: {} });
+    expect(item.definition.icon).toBe('power');
+    const node = snippet({ widgetId, definition, bindings: {}, version: 1, createdAt: '' });
+    const copy = editableCopy({ ...node, id: 'a', position: { x: 0, y: 0 } });
+    expect(copy?.definition.icon).toBe('power');
+  });
+
   it('keeps the instance title and data binding when copying source', () => {
     const item = {
       widgetId,

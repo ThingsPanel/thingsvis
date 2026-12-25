@@ -22,6 +22,7 @@ import { Preview, previewDocument } from './Preview';
 import { listWidgets, saveWidget } from './libraryStore';
 import { Examples, empty, examples } from './Examples';
 import { ModelSettings } from './ModelSettings';
+import { WidgetIconPicker } from './WidgetIcon';
 import { Composer, type RequestContext } from './Composer';
 import { describeFields, registerDevices } from './context';
 import { localPrompt, parseLocalWidget } from './localAI';
@@ -133,6 +134,7 @@ export default function OnlineEditor({ initial, seed, cloud, onSave, onClose }: 
         if (!res.data) throw Error(res.error || '生成失败');
         next = OnlineWidgetSchema.parse(res.data);
       }
+      next.icon = d.icon;
       if (pristine) {
         if (d.name.trim() && d.name !== empty.name) next.name = d.name.trim();
         if (d.width !== empty.width) next.width = d.width;
@@ -251,6 +253,12 @@ export default function OnlineEditor({ initial, seed, cloud, onSave, onClose }: 
           </button>
           <b>组件编辑器</b>
           <em />
+          <WidgetIconPicker
+            name={d.name}
+            icon={d.icon}
+            disabled={locked}
+            onChange={(icon) => change({ ...draft, definition: { ...d, icon } })}
+          />
           <input
             aria-label="组件名称"
             value={d.name}
@@ -477,7 +485,7 @@ export default function OnlineEditor({ initial, seed, cloud, onSave, onClose }: 
             busy={locked}
             code={() => setSourceMode(true)}
             choose={(definition) => {
-              change({ definition, bindings: {} });
+              change({ definition: { ...definition, icon: d.icon }, bindings: {} });
             }}
           />
         ) : (

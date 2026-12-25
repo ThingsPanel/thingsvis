@@ -60,6 +60,7 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from '@/components/ui/accordion';
+import { ComponentCard } from './ComponentCard';
 import { useWidgetLibrary, WidgetLibrary } from '../OnlineWidget/Library';
 import { Input } from '@/components/ui/input';
 import {
@@ -284,6 +285,34 @@ function resolveEntryDisplayName(entry: RegistryListEntry, language: string): st
   return i18nName ?? entry.displayName ?? entry.componentId ?? entry.remoteName;
 }
 
+function ComponentGroup({
+  value,
+  label,
+  children,
+}: {
+  value: string;
+  label: string;
+  children: React.ReactNode;
+}) {
+  const { t } = useTranslation('editor');
+  return (
+    <AccordionItem value={value} className="border-0">
+      <AccordionTrigger className="px-2 py-1.5 hover:bg-accent rounded-md text-sm font-semibold hover:no-underline text-left">
+        <span className="block w-full">{label}</span>
+      </AccordionTrigger>
+      <AccordionContent className="pt-2 pb-1 px-2">
+        {React.Children.count(children) ? (
+          <div className="grid grid-cols-3 gap-2">{children}</div>
+        ) : (
+          <div className="text-sm text-muted-foreground px-2 py-1.5">
+            {t('components.noComponents')}
+          </div>
+        )}
+      </AccordionContent>
+    </AccordionItem>
+  );
+}
+
 export default function ComponentsList({
   onInsert: _onInsert,
   selection,
@@ -380,7 +409,8 @@ export default function ComponentsList({
     return <div className="p-2 text-sm text-red-500">Failed to load registry</div>;
   }
 
-  const hasResults = Object.keys(filteredCategoriesMap).length > 0;
+  const customItems = library.matches(searchQuery);
+  const hasResults = customItems.length > 0 || Object.keys(filteredCategoriesMap).length > 0;
 
   return (
     <div className="flex flex-col h-full" data-testid="components-list">
@@ -402,8 +432,12 @@ export default function ComponentsList({
       </div>
 
       <div className="flex-1 overflow-y-auto p-2">
-        <WidgetLibrary library={library} search={searchQuery} />
-        {!hasResults && searchQuery && !library.matches(searchQuery).length ? (
+        {library.editor}
+        {library.actions}
+        {library.error && (
+          <p className="p-1 text-xs text-destructive">自定义组件 · {library.error}</p>
+        )}
+        {!hasResults && searchQuery ? (
           <div className="p-4 text-center text-sm text-muted-foreground">
             {t('components.noResults')}
           </div>
@@ -411,9 +445,17 @@ export default function ComponentsList({
           <Accordion
             key={searchQuery ? 'search-results' : 'category-list'}
             type="multiple"
-            defaultValue={searchQuery ? Object.keys(filteredCategoriesMap) : ['layout']}
+            defaultValue={[
+              'custom',
+              ...(searchQuery ? Object.keys(filteredCategoriesMap) : ['layout']),
+            ]}
             className="space-y-2"
           >
+            {customItems.length > 0 && (
+              <ComponentGroup value="custom" label="自定义">
+                <WidgetLibrary items={customItems} open={library.open} />
+              </ComponentGroup>
+            )}
             {COMPONENT_CATEGORY_DEFS.map((categoryDef) => {
               const items = filteredCategoriesMap[categoryDef.key] ?? [];
               if (items.length === 0 && searchQuery) {
@@ -421,63 +463,36 @@ export default function ComponentsList({
               }
 
               return (
-                <AccordionItem key={categoryDef.key} value={categoryDef.key} className="border-0">
-                  <AccordionTrigger className="px-2 py-1.5 hover:bg-accent rounded-md text-sm font-semibold hover:no-underline text-left">
-                    <span className="block w-full">
-                      {t(`components.categories.${categoryDef.key}`)}
-                    </span>
-                  </AccordionTrigger>
-                  <AccordionContent className="pt-2 pb-1 px-2">
-                    {items.length === 0 ? (
-                      <div className="text-sm text-muted-foreground px-2 py-1.5">
-                        {t('components.noComponents')}
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        <div className="grid grid-cols-3 gap-2">
-                          {items.map((entry) => {
-                            const iconName = entry.icon ?? '';
-                            const IconComponent = (iconName && ICON_MAP[iconName]) || Box;
-                            const displayName = resolveEntryDisplayName(
-                              entry,
-                              i18n.resolvedLanguage ?? i18n.language,
-                            );
-
-                            return (
-                              <button
-                                key={entry.componentId}
-                                type="button"
-                                draggable
-                                onDragStart={(e) => handleDragStart(e, entry)}
-                                className="h-16 rounded border border-border hover:border-[#6965db] hover:bg-accent flex flex-col items-center justify-center gap-1 transition-colors p-1.5"
-                                data-testid="component-card"
-                                data-component-id={entry.componentId}
-                                title={displayName}
-                              >
-                                <div className="h-5 w-5 text-foreground mb-0.5">
-                                  {entry.iconUrl ? (
-                                    <img
-                                      src={entry.iconUrl}
-                                      alt={displayName}
-                                      className="w-6 h-6 object-contain"
-                                    />
-                                  ) : (
-                                    <IconComponent className="h-5 w-5 text-foreground" />
-                                  )}
-                                </div>
-                                <div className="leading-tight text-center">
-                                  <div className="text-[11px] text-foreground font-medium truncate w-full px-0.5">
-                                    {displayName}
-                                  </div>
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </AccordionContent>
-                </AccordionItem>
+                <ComponentGroup
+                  key={categoryDef.key}
+                  value={categoryDef.key}
+                  label={t(`components.categories.${categoryDef.key}`)}
+                >
+                  {items.map((entry) => {
+                    const iconName = entry.icon ?? '';
+                    const IconComponent = (iconName && ICON_MAP[iconName]) || Box;
+                    const displayName = resolveEntryDisplayName(
+                      entry,
+                      i18n.resolvedLanguage ?? i18n.language,
+                    );
+                    return (
+                      <ComponentCard
+                        key={entry.componentId}
+                        label={displayName}
+                        icon={
+                          entry.iconUrl ? (
+                            <img src={entry.iconUrl} alt="" className="w-6 h-6 object-contain" />
+                          ) : (
+                            <IconComponent className="h-5 w-5 text-foreground" />
+                          )
+                        }
+                        onDragStart={(e) => handleDragStart(e, entry)}
+                        data-testid="component-card"
+                        data-component-id={entry.componentId}
+                      />
+                    );
+                  })}
+                </ComponentGroup>
               );
             })}
           </Accordion>

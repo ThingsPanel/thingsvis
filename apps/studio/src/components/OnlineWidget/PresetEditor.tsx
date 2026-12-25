@@ -10,10 +10,16 @@ import {
 import { availableFields, registerDevices } from './context';
 import { saveWidget } from './libraryStore';
 import { preset } from './reuse';
+import { WidgetIconPicker } from './WidgetIcon';
 import './editor.css';
 
 const extensions = [json()];
-export type PresetDraft = { name: string; nodes: NodeSchemaType[]; item?: LibraryRecord };
+export type PresetDraft = {
+  name: string;
+  icon?: string;
+  nodes: NodeSchemaType[];
+  item?: LibraryRecord;
+};
 export default function PresetEditor({
   draft,
   cloud,
@@ -26,6 +32,7 @@ export default function PresetEditor({
   onSave: (r: LibraryRecord) => void;
 }) {
   const [name, setName] = useState(draft.name);
+  const [icon, setIcon] = useState(draft.icon);
   const [index, select] = useState(0);
   const [fields] = useState(availableFields);
   const [props, setProps] = useState(() =>
@@ -53,7 +60,7 @@ export default function PresetEditor({
           return [{ ...b, expression: makeFieldBindingExpression(next.binding) }];
         }),
       }));
-      const definition = preset(name, nodes);
+      const definition = { ...preset(name, nodes), icon };
       const record = await saveWidget(cloud, {
         definition,
         widgetId: draft.item?.widgetId ?? crypto.randomUUID(),
@@ -94,12 +101,15 @@ export default function PresetEditor({
             <X />
           </button>
         </h3>
-        <input
-          value={name}
-          aria-label="预设名称"
-          maxLength={64}
-          onChange={(e) => setName(e.target.value)}
-        />
+        <div className="ow-preset-name">
+          <WidgetIconPicker name={name} icon={icon} preset disabled={saving} onChange={setIcon} />
+          <input
+            value={name}
+            aria-label="预设名称"
+            maxLength={64}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
         <div className="ow-preset">
           <div className="ow-scroll">
             {draft.nodes.map((n, i) => (

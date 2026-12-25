@@ -3,6 +3,7 @@ import { ChevronDown, Database, Link2, SlidersHorizontal } from 'lucide-react';
 import type { OnlineWidget, OnlineWidgetSave } from '@thingsvis/schema';
 import { store } from '@/lib/store';
 import FieldPicker, { type FieldPickerValue } from '../RightPanel/FieldPicker';
+import { WidgetIconPicker } from './WidgetIcon';
 export type Draft = Pick<OnlineWidgetSave, 'definition' | 'bindings'>;
 
 export function Inspector({ draft, change }: { draft: Draft; change: (d: Draft) => void }) {
@@ -107,6 +108,15 @@ export function Inspector({ draft, change }: { draft: Draft; change: (d: Draft) 
                 />
               </label>
             ))}
+          </div>
+          <div className="ow-row">
+            <span>组件图标</span>
+            <WidgetIconPicker
+              name={d.name}
+              icon={d.icon}
+              showLabel
+              onChange={(icon) => edit({ icon })}
+            />
           </div>
           {fields.filter((_, i) => !d.fields[i]?.bind)}
         </section>

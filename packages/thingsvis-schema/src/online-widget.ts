@@ -18,8 +18,14 @@ const field = z
     '属性值与类型不匹配',
   );
 
+const widgetIcon = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]{0,31}$/)
+  .optional();
+
 export const OnlineWidgetSchema = z.object({
   name: z.string().trim().min(1).max(64),
+  icon: widgetIcon,
   width: z.number().int().min(48).max(4096),
   height: z.number().int().min(48).max(4096),
   fields: z
@@ -61,6 +67,7 @@ export type OnlineWidgetRecord = Omit<OnlineWidgetSave, 'baseVersion'> & {
 // A preset contains editable canvas nodes, never the project's data-source configuration.
 export const WidgetPresetSchema = z.object({
   name: z.string().trim().min(1).max(64),
+  icon: widgetIcon,
   nodes: z
     .array(NodeSchema.omit({ events: true }))
     .min(1)

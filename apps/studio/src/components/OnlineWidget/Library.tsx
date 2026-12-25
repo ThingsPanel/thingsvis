@@ -1,8 +1,10 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Box, Plus, Pencil, Layers, Copy, Sparkles } from 'lucide-react';
+import { Plus, Copy, Sparkles } from 'lucide-react';
+import { widgetIcon } from './WidgetIcon';
 import { useAuth } from '@/lib/auth/AuthContext';
 import type { OnlineWidgetRecord, LibraryRecord, NodeSchemaType } from '@thingsvis/schema';
+import { ComponentCard } from '../LeftPanel/ComponentCard';
 import { listWidgets } from './libraryStore';
 import { snippet } from './model';
 
@@ -42,6 +44,7 @@ export function useWidgetLibrary(
     } else if ('nodes' in item.definition) {
       setPreset({
         item: copy ? undefined : item,
+        icon: item.definition.icon,
         name: item.definition.name.slice(0, 60) + (copy ? ' 副本' : ''),
         nodes: item.definition.nodes,
       });
@@ -149,70 +152,47 @@ export function useWidgetLibrary(
 }
 
 export function WidgetLibrary({
-  library,
-  search,
+  items,
+  open,
 }: {
-  library: ReturnType<typeof useWidgetLibrary>;
-  search: string;
+  items: LibraryRecord[];
+  open: ReturnType<typeof useWidgetLibrary>['open'];
 }) {
-  const items = library.matches(search);
   return (
     <>
-      {library.editor}
-      {library.actions}
-      {library.error && (
-        <p className="p-1 text-xs text-destructive">自定义组件 · {library.error}</p>
-      )}
-      {!!items.length && (
-        <section className="mb-2 border-b border-border pb-2">
-          <div className="mb-1 text-sm font-semibold">自定义</div>
-          {items.map((r) => (
-            <div key={r.widgetId} className="flex items-center rounded-md hover:bg-accent">
-              <button
-                type="button"
-                className="flex min-w-0 flex-1 cursor-grab items-center gap-2 py-2 pl-1 text-xs"
-                title="拖入画布，或点击编辑"
-                draggable
-                onClick={() => library.open(r)}
-                onDragStart={(e) => {
-                  const data = JSON.stringify(
-                    isSource(r)
-                      ? snippet(r)
-                      : { kind: 'thingsvis-preset-schema', schema: r.definition },
-                  );
-                  e.dataTransfer.setData('application/thingsvis-widget-snippet', data);
-                  e.dataTransfer.setData('text/plain', data);
-                  e.dataTransfer.effectAllowed = 'copy';
-                }}
-              >
-                {isSource(r) ? (
-                  <Box size={15} className="shrink-0 text-primary" />
-                ) : (
-                  <Layers size={15} className="shrink-0 text-primary" />
-                )}
-                <span className="truncate">{r.definition.name}</span>
-                <span className="text-muted-foreground">v{r.version}</span>
-              </button>
-              <button
-                title="创建副本"
-                type="button"
-                className="p-1 text-muted-foreground hover:text-primary"
-                onClick={() => library.open(r, true)}
-              >
-                <Copy size={13} />
-              </button>
-              <button
-                title="编辑组件"
-                type="button"
-                className="p-2 text-muted-foreground"
-                onClick={() => library.open(r)}
-              >
-                <Pencil size={13} />
-              </button>
-            </div>
-          ))}
-        </section>
-      )}
+      {items.map((item) => {
+        const { name } = item.definition;
+        const Icon = widgetIcon(name, item.definition.icon, !isSource(item));
+        return (
+          <div key={item.widgetId} className="group relative min-w-0">
+            <ComponentCard
+              label={name}
+              icon={<Icon className="h-5 w-5" />}
+              title={`${name} · v${item.version} · 拖入画布，或点击编辑`}
+              onClick={() => open(item)}
+              onDragStart={(event) => {
+                const data = JSON.stringify(
+                  isSource(item)
+                    ? snippet(item)
+                    : { kind: 'thingsvis-preset-schema', schema: item.definition },
+                );
+                event.dataTransfer.setData('application/thingsvis-widget-snippet', data);
+                event.dataTransfer.setData('text/plain', data);
+                event.dataTransfer.effectAllowed = 'copy';
+              }}
+            />
+            <button
+              type="button"
+              title="创建副本"
+              aria-label={`创建副本：${name}`}
+              className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-sm text-muted-foreground hover:bg-background hover:text-primary focus-visible:text-primary [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+              onClick={() => open(item, true)}
+            >
+              <Copy size={12} />
+            </button>
+          </div>
+        );
+      })}
     </>
   );
 }
