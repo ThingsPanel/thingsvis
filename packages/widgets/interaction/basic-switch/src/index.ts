@@ -138,6 +138,7 @@ function renderSwitch(
   internalChecked: boolean,
   isLoading: boolean,
   onToggle: () => void,
+  initialSize?: WidgetOverlayContext['size'],
 ): void {
   const t = SIZE_TOKENS[props.size] ?? SIZE_TOKENS['default'];
   const trackWidth = t.trackWidth;
@@ -145,8 +146,8 @@ function renderSwitch(
   const thumbSize = t.thumbSize;
   const thumbOffset = t.thumbOffset;
   const thumbPos = internalChecked ? trackWidth - thumbSize - thumbOffset : thumbOffset;
-  const elementWidth = element.clientWidth || 160;
-  const elementHeight = element.clientHeight || 80;
+  const elementWidth = element.clientWidth || initialSize?.width || 160;
+  const elementHeight = element.clientHeight || initialSize?.height || 80;
   const iconSize = Math.round(
     clamp(Math.min(elementHeight * 0.72, elementWidth * 0.28), t.iconMinSize, 56),
   );
@@ -181,6 +182,7 @@ function renderSwitch(
     -moz-osx-font-smoothing: grayscale;
   `;
 
+  const stacked = showLabel && elementWidth < 160 && elementHeight >= iconSize + trackHeight + 84;
   const textHtml = showLabel
     ? `
     <div data-tv-switch-text style="
@@ -190,7 +192,7 @@ function renderSwitch(
       display: flex;
       flex-direction: column;
       justify-content: center;
-      align-items: flex-start;
+      align-items: ${stacked ? 'center' : 'flex-start'};
       gap: 2px;
     ">
       <span data-tv-switch-title style="
@@ -224,7 +226,9 @@ function renderSwitch(
   `
     : '';
 
-  const iconMarkup = renderIconMarkup(props.icon, Math.round(iconSize * 0.5), iconColor);
+  const iconFits = stacked || !showLabel ||
+    elementWidth - horizontalPadding * 2 - trackWidth - iconSize - 20 >= props.labelFontSize * 2;
+  const iconMarkup = iconFits ? renderIconMarkup(props.icon, Math.round(iconSize * 0.5), iconColor) : '';
   const iconHtml = iconMarkup
     ? `
     <div data-tv-switch-icon style="
@@ -271,11 +275,12 @@ function renderSwitch(
       background: ${trackColor};
       transition: background 0.2s;
       flex-shrink: 0;
-      overflow: hidden;
+      overflow: visible;
       cursor: ${disabled || isLoading ? 'not-allowed' : 'pointer'};
       opacity: ${disabled ? 0.55 : 1};
       outline: none;
     " role="switch" aria-label="${escapeHtml(props.label)}" aria-checked="${internalChecked}" aria-disabled="${disabled || isLoading}" aria-busy="${isLoading}" tabindex="${disabled ? -1 : 0}">
+      <span aria-hidden="true" style="position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%);"></span>
       <div style="
         position: absolute;
         top: ${thumbOffset}px;
@@ -306,12 +311,14 @@ function renderSwitch(
       padding: 0 ${horizontalPadding}px;
       box-sizing: border-box;
       user-select: none;
-      flex-direction: ${props.labelPosition === 'left' ? 'row' : 'row-reverse'};
-      justify-content: ${props.labelPosition === 'left' ? 'flex-start' : 'flex-end'};
+      flex-direction: ${stacked ? 'column' : props.labelPosition === 'left' ? 'row' : 'row-reverse'};
+      justify-content: ${stacked ? 'center' : props.labelPosition === 'left' ? 'flex-start' : 'flex-end'};
     ">
       <div data-tv-switch-content style="
         min-width: 0;
-        flex: 1 1 auto;
+        flex: ${stacked ? 'none' : '1 1 auto'};
+        max-width: 100%;
+        flex-direction: ${stacked ? 'column' : 'row'};
         display: flex;
         align-items: center;
         gap: 10px;
@@ -384,7 +391,8 @@ export const Main = defineWidget({
       renderSwitch(element, currentProps, colors, internalChecked, isLoading, handleToggle);
     };
 
-    renderSwitch(element, currentProps, colors, internalChecked, isLoading, handleToggle);
+    // The first render precedes DOM attachment and ResizeObserver delivery.
+    renderSwitch(element, currentProps, colors, internalChecked, isLoading, handleToggle, ctx.size);
 
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {

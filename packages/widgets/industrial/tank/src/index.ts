@@ -126,6 +126,21 @@ function renderTank(element: HTMLElement, props: Props): void {
   <text x="${scaleLabelX}" y="${scaleFor(meters) + 2.5}" fill="${valueColor}" font-size="6" font-family="sans-serif">${meters.toFixed(1)}m</text>`)
     .join('');
 
+  if (props.lineSymbol) {
+    element.style.color = props.hasError ? 'var(--w-status-critical, #db4437)' : props.tankColor || 'var(--w-primary, #5b5bd6)';
+    const depth = 89 * level / maxMeters;
+    const fallback = level >= highThreshold ? 'var(--w-status-critical)' : 'var(--w-status-warning)';
+    element.style.setProperty('--liquid', props.hasError ? 'currentColor' : liquidColor || fallback);
+    element.innerHTML = `
+      <svg width="100%" height="100%" viewBox="0 0 72 100" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" text-anchor="middle">
+        <path d="M31 7V3H41V7"/>
+        <rect x="15" y="7" width="42" height="90" rx="7"/>
+        <rect x="16" y="${97 - depth}" width="40" height="${depth}" fill="var(--liquid)" fill-opacity=".28" stroke="none" rx="3"/>
+        <path d="M16 ${97 - depth}H56" stroke="var(--liquid)"/>
+        <text x="36" y="66" font-size="10" stroke="none" fill="var(--w-text-primary)">${Number(level.toFixed(2))} m</text>
+      </svg>`;
+    return;
+  }
   element.innerHTML = `
 <svg width="100%" height="100%" viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" style="display:block">
   <defs>

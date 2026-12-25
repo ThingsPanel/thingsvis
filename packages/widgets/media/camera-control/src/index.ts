@@ -1,3 +1,4 @@
+import { setExamplePoster } from '@thingsvis/widget-sdk';
 ﻿import { metadata } from './metadata';
 import { PropsSchema, type Props } from './schema';
 import { controls } from './controls';
@@ -332,16 +333,15 @@ export const Main = defineWidget({
       justify-content:center;
       padding:16px;
       box-sizing:border-box;
-      color:rgba(255,255,255,0.72);
-      background:
-        radial-gradient(circle at 50% 42%, rgba(255,255,255,0.08), transparent 30%),
-        rgba(3,6,13,0.82);
+      color:var(--w-text-secondary,#60646c);
+      background:var(--w-surface,#fff);
       text-align:center;
     `;
     const placeholderText = document.createElement('div');
     placeholderText.className = 'tv-camera-live-placeholder-text';
     placeholder.appendChild(placeholderText);
     videoStage.appendChild(placeholder);
+    setExamplePoster(placeholder, currentProps.streamUrl || currentProps.playbackUrl ? undefined : currentProps.examplePoster);
 
     const liveChrome = document.createElement('div');
     liveChrome.className = 'tv-camera-live-chrome';
@@ -1086,7 +1086,7 @@ export const Main = defineWidget({
           color: #fff;
         }
         [data-thingsvis-overlay="media-camera-control"] .tv-camera-chrome-chip-mode .tv-camera-status-dot {
-          background: #3b82f6;
+          background: var(--w-primary, #5b5bd6);
           box-shadow: 0 0 0 3px rgba(59,130,246,0.16), 0 0 14px rgba(59,130,246,0.48);
         }
         [data-thingsvis-overlay="media-camera-control"] .tv-camera-chrome-chip-online.is-online .tv-camera-status-dot {
@@ -1183,12 +1183,12 @@ export const Main = defineWidget({
         }
         [data-thingsvis-overlay="media-camera-control"] .tv-camera-playback-btn-primary {
           color: #fff;
-          background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+          background: var(--w-primary, #5b5bd6);
           border-color: rgba(96,165,250,0.78);
-          box-shadow: 0 8px 20px rgba(37,99,235,0.28);
+          box-shadow: none;
         }
         [data-thingsvis-overlay="media-camera-control"] .tv-camera-playback-btn-primary:hover {
-          background: linear-gradient(180deg, #60a5fa 0%, #2f7dff 100%);
+          background: color-mix(in srgb, var(--w-primary) 86%, white);
           box-shadow: 0 10px 24px rgba(47,125,255,0.36);
         }
         [data-thingsvis-overlay="media-camera-control"] .tv-camera-playback-btn:active {
@@ -1220,7 +1220,7 @@ export const Main = defineWidget({
           height: 18px;
           border-radius: 999px;
           background: #fff;
-          border: 2px solid #60a5fa;
+          border: 2px solid var(--w-primary, #5b5bd6);
           box-shadow: 0 3px 10px rgba(0,0,0,0.36), 0 0 0 1px rgba(255,255,255,0.5);
           pointer-events: auto;
           cursor: pointer;
@@ -1230,7 +1230,7 @@ export const Main = defineWidget({
           height: 18px;
           border-radius: 999px;
           background: #fff;
-          border: 2px solid #60a5fa;
+          border: 2px solid var(--w-primary, #5b5bd6);
           box-shadow: 0 3px 10px rgba(0,0,0,0.36), 0 0 0 1px rgba(255,255,255,0.5);
           pointer-events: auto;
           cursor: pointer;
@@ -1330,7 +1330,7 @@ export const Main = defineWidget({
           max-width: min(360px, 86%);
           padding: 0;
           border-radius: 0;
-          color: rgba(255,255,255,0.82);
+          color: inherit;
           background: transparent;
           border: 0;
           box-shadow: none;
@@ -1362,7 +1362,7 @@ export const Main = defineWidget({
           box-shadow: 0 0 0 3px rgba(255,255,255,0.08);
         }
         [data-thingsvis-overlay="media-camera-control"] .tv-camera-status-chip.is-live .tv-camera-status-dot {
-          background: #3b82f6;
+          background: var(--w-primary, #5b5bd6);
           box-shadow: 0 0 0 3px rgba(59,130,246,0.16), 0 0 14px rgba(59,130,246,0.48);
         }
         [data-thingsvis-overlay="media-camera-control"] .tv-camera-status-chip.is-online {
@@ -1544,6 +1544,7 @@ export const Main = defineWidget({
       update: (newProps: Props, newCtx: WidgetOverlayContext) => {
         const prevPlaybackUrl = currentProps.playbackUrl;
         currentProps = newProps;
+        setExamplePoster(placeholder, currentProps.streamUrl || currentProps.playbackUrl ? undefined : currentProps.examplePoster);
         currentCtx = newCtx;
         currentLocale = newCtx.locale;
         playbackModal.updateLabels(getModalLabels(), getCalendarLabels(), currentLocale);

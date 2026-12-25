@@ -25,6 +25,21 @@ function renderGauge(element: HTMLElement, props: Props): void {
   const connectorX = (80 - connectorWidth) / 2;
   const connectorY = 70;
 
+  if (props.lineSymbol) {
+    const unit = props.unit && /^[a-zA-Z0-9³²/°%℃]+$/.test(props.unit) ? ' ' + props.unit : '';
+    element.style.color = props.hasError ? 'var(--w-status-critical, #db4437)' : props.dialColor || 'var(--w-primary, #5b5bd6)';
+    element.style.setProperty('--pointer', props.hasError ? 'currentColor' : props.pointerColor || 'currentColor');
+    element.innerHTML = `
+      <svg width="100%" height="100%" viewBox="0 0 90 90" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" text-anchor="middle">
+        <circle cx="45" cy="45" r="40"/>
+        <path d="M17 53a29 29 0 1 1 56 0" opacity=".42" stroke-width="4"/>
+        <g transform="rotate(${angle} 45 45)" stroke="var(--pointer)">
+          <path d="M45 45V22" stroke-width="3"/><circle cx="45" cy="45" r="2"/>
+        </g>
+        <text x="45" y="66" font-size="14" stroke="none" fill="var(--w-text-primary)">${Number(props.value)}${unit}</text>
+      </svg>`;
+    return;
+  }
   element.innerHTML = `
 <svg width="100%" height="100%" viewBox="0 0 80 80" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" style="display:block">
   <defs>

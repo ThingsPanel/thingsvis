@@ -182,7 +182,7 @@ function populateLeading(
     const t = document.createElement('span');
     t.textContent = unorderedGlyph(props);
     t.style.fontSize = `${size}px`;
-    t.style.fontWeight = '700';
+    t.style.fontWeight = '600';
     t.style.color = leadColor;
     t.style.lineHeight = `1`;
     cell.appendChild(t);
@@ -193,7 +193,10 @@ function populateLeading(
   const t = document.createElement('span');
   t.textContent = formatOrderedIndex(props.numberStyle, n);
   t.style.fontSize = `${size}px`;
-  t.style.fontWeight = '700';
+  if (props.numberStyle === 'plain') {
+    t.style.cssText += 'display:grid;place-items:center;min-width:24px;height:24px;border-radius:var(--w-control-radius,4px);background:var(--w-selected,transparent);';
+  }
+  t.style.fontWeight = '500';
   t.style.fontVariantNumeric = 'tabular-nums';
   t.style.color = leadColor;
   t.style.lineHeight = `1`;
@@ -255,8 +258,9 @@ function renderList(element: HTMLElement, props: Props): void {
     rowEl.style.display = 'grid';
     rowEl.style.minHeight = 'var(--w-row-height, auto)';
     rowEl.style.alignItems = 'center';
-    rowEl.style.columnGap = `${colGapPx}px`;
+    rowEl.style.columnGap = `var(--w-inline-gap, ${colGapPx}px)`;
     rowEl.style.boxSizing = 'border-box';
+    if (i > 0) rowEl.style.borderTop = '1px solid var(--w-border, transparent)';
 
     const hasLeading = props.showLeading;
     const leftOn = props.showLeftText;
@@ -273,12 +277,14 @@ function renderList(element: HTMLElement, props: Props): void {
     if (leftOn) {
       const span = document.createElement('span');
       span.textContent = row.left;
+      span.title = row.left;
       span.style.fontSize = `${props.leftFontSize}px`;
       span.style.color = leftColor;
       span.style.justifySelf = 'start';
       span.style.alignSelf = 'center';
-      span.style.whiteSpace = 'pre-wrap';
-      span.style.wordBreak = 'break-word';
+      span.style.whiteSpace = 'var(--w-list-label-wrap, pre-wrap)';
+      span.style.textOverflow = 'ellipsis';
+      span.style.overflow = 'hidden';
       span.style.minWidth = '0';
       rowEl.appendChild(span);
     }
@@ -287,7 +293,7 @@ function renderList(element: HTMLElement, props: Props): void {
       const span = document.createElement('span');
       span.textContent = row.right;
       span.style.fontSize = `${props.rightFontSize}px`;
-      span.style.fontWeight = '500';
+      span.style.fontWeight = '600';
       span.style.color = rightColor;
       span.style.justifySelf = 'end';
       span.style.alignSelf = 'center';

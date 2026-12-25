@@ -102,7 +102,12 @@ function createMarkerIcon(L: typeof import('leaflet'), element: HTMLElement) {
   const colors = resolveWidgetColors(element);
   const primaryColor = colors.primary || '#0078A8';
 
-  const svgIcon = `
+  const standard = !!element.closest('[data-widget-density]');
+  const svgIcon = standard ? `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="16" fill="${primaryColor}" opacity=".2"/>
+      <circle cx="16" cy="16" r="6" stroke="#fff" stroke-width="2" fill="${primaryColor}"/>
+    </svg>` : `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32">
       <path fill="${primaryColor}" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
       <circle cx="12" cy="9" r="2.5" fill="white"/>
@@ -113,8 +118,8 @@ function createMarkerIcon(L: typeof import('leaflet'), element: HTMLElement) {
   return L.icon({
     iconUrl,
     iconSize: [32, 32],
-    iconAnchor: [16, 32],
-    popupAnchor: [0, -32],
+    iconAnchor: [16, standard ? 16 : 32],
+    popupAnchor: [0, standard ? -10 : -32],
   });
 }
 
@@ -234,7 +239,31 @@ export const Main = defineWidget({
 
     // Initialize with retry logic
     let initAttempts = 0;
+    // Keep the schematic offline until the example's location is replaced or bound.
+    function schematic(p: Props) {
+      const [lat,lng] = p.exampleCenter ?? [];
+      const enabled = p.positionSource !== 'device' && p.lat === lat && p.lng === lng;
+      const previous = element.querySelector<HTMLElement>('[data-example-map]');
+      if(!enabled) {
+        previous?.remove();
+        container.style.display='';
+        return false;
+      }
+      if(map) {map.remove();map=null;marker=null;tileLayer=null;}
+      container.style.display='none';
+      const diagram=previous ?? document.createElement('div');
+      diagram.dataset.exampleMap='true';
+      diagram.style.cssText='position:absolute;inset:0;overflow:hidden;background:color-mix(in srgb,var(--w-primary) 8%,var(--w-surface));color:var(--w-text-secondary)';
+      diagram.innerHTML='<svg viewBox="0 0 340 270" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><g transform="rotate(-14 170 135)"><path stroke="var(--w-surface)" stroke-width="10" d="M-80 95H450M-80 150H450M-80 200H450M160 -80V380M40 -80V380"/><path d="M-50 150H160V200H450" fill="none" stroke="var(--w-primary)" stroke-width="3" opacity=".65"/></g><path fill="none" d="M-10 74Q160 60 240 148T370 209" stroke="var(--w-series-1)" stroke-width="21" opacity=".2"/><g font-size="13" fill="currentColor"><text x="42" y="67">北区仓库</text><text x="205" y="235">动力站</text></g><circle cx="164" cy="152" r="22" fill="var(--w-primary)" opacity=".18"/><circle cx="164" cy="152" r="9" fill="var(--w-primary)" stroke="white" stroke-width="3"/></svg>';
+      const label=document.createElement('span');
+      label.style.cssText='position:absolute;top:46%;left:48%;transform:translate(-50%,-100%);background:var(--w-primary);border-radius:4px;color:var(--w-surface);padding:6px 15px';
+      label.textContent=p.markerTitle;
+      if(p.showMarker) diagram.append(label);
+      if(!previous) element.append(diagram);
+      return true;
+    }
     const tryInit = async () => {
+      if(schematic(currentProps)) return;
       if (!pendingInit) {
         pendingInit = initMap().finally(() => {
           pendingInit = null;
@@ -264,11 +293,12 @@ export const Main = defineWidget({
 
     return {
       update: async (nextProps: Props) => {
+        if(schematic(nextProps)){ currentProps=nextProps;return; }
         const L = await import('leaflet');
         const oldProps = currentProps;
         currentProps = nextProps;
 
-        if (!map) return;
+        if (!map) { await tryInit();return; }
 
         // Update view if lat/lng/zoom changed
         if (oldProps.lat !== nextProps.lat ||

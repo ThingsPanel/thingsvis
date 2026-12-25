@@ -1,3 +1,4 @@
+import { setExamplePoster } from '@thingsvis/widget-sdk';
 import { metadata } from './metadata';
 import { PropsSchema, type Props } from './schema';
 import { controls } from './controls';
@@ -97,9 +98,9 @@ export const Main = defineWidget({
     placeholder.style.display = 'flex';
     placeholder.style.alignItems = 'center';
     placeholder.style.justifyContent = 'center';
-    placeholder.style.backgroundColor = 'rgba(150, 150, 150, 0.1)';
-    placeholder.style.border = '1px dashed rgba(150, 150, 150, 0.5)';
-    placeholder.style.color = 'rgba(150, 150, 150, 0.5)';
+    placeholder.style.background = 'var(--w-surface, #fff)';
+    placeholder.style.border = '1px dashed var(--w-surface-border,#ddd)';
+    placeholder.style.color = 'var(--w-text-secondary, #60646c)';
     placeholder.style.position = 'absolute';
     placeholder.style.top = '0';
     placeholder.style.left = '0';
@@ -111,6 +112,7 @@ export const Main = defineWidget({
     const placeholderText = document.createElement('div');
     placeholder.appendChild(placeholderText);
     container.appendChild(placeholder);
+    setExamplePoster(placeholder, currentProps.src ? undefined : currentProps.examplePoster, {playback:true});
 
     const updatePlaceholder = (nextStatus: 'empty' | 'idle' | 'loading' | 'error' | 'ready') => {
       const runtimeMessages = getRuntimeMessages(currentLocale).runtime;
@@ -248,6 +250,7 @@ export const Main = defineWidget({
     return {
       update: (newProps: Props, newCtx: WidgetOverlayContext) => {
         currentProps = newProps;
+        setExamplePoster(placeholder, currentProps.src ? undefined : currentProps.examplePoster, {playback:true});
         currentLocale = newCtx.locale;
         currentMode = newCtx.mode ?? currentMode;
         updateView();

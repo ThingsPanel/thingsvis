@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const PropsSchema = z.object({
+  demoRows: z.array(z.record(z.string(), z.unknown())).optional(),
   columns: z.preprocess(
     (value) => {
       if (Array.isArray(value)) return value;

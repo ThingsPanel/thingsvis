@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const PropsSchema = z.object({
+  exampleCenter:z.tuple([z.number(),z.number()]).optional(),
   // 定位来源: manual(手动), device(ThingsPanel 设备数据)
   positionSource: z.enum(['manual', 'device']).default('manual').describe('positionSource'),
   // 定位坐标

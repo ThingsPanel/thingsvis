@@ -5,7 +5,7 @@ import { defineWidget } from '@thingsvis/widget-sdk';
 import zh from './locales/zh.json';
 import en from './locales/en.json';
 
-function renderValve(element: HTMLElement, props: Props): void {
+function renderValve(element: HTMLElement, props: Props, en: boolean): void {
   element.style.width = '100%';
   element.style.height = '100%';
   element.style.display = 'block';
@@ -18,6 +18,17 @@ function renderValve(element: HTMLElement, props: Props): void {
     : (props.isOpen ? props.openColor : props.closedColor);
   const flangeColor = props.hasError ? '#ff7875' : '#64748b';
 
+  if (props.lineSymbol) {
+    element.style.color = props.hasError ? 'var(--w-status-critical, #db4437)' : (props.isOpen ? props.openColor : props.closedColor || 'var(--w-status-offline)') || 'var(--w-primary, #5b5bd6)';
+    element.innerHTML = `
+      <svg width="100%" height="100%" viewBox="0 0 100 76" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" text-anchor="middle">
+        <path d="M2 34H16M84 34H98M50 34V6M39 6H61"/>
+        <path d="M16 15V53L84 15V53Z" fill="currentColor" fill-opacity=".1"/>
+        ${props.isOpen ? '' : '<path d="M50 20V48" stroke-width="4"/>'}
+        <text x="50" y="72" font-size="12" stroke="none" fill="var(--w-text-primary)">${props.hasError ? en ? 'Fault' : '故障' : props.isOpen ? en ? 'Open' : '开启' : en ? 'Closed' : '关闭'}</text>
+      </svg>`;
+    return;
+  }
   element.innerHTML = `
 <svg width="100%" height="100%" viewBox="0 -8 100 76" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" style="display:block">
   <defs>
@@ -141,11 +152,12 @@ export const Main = defineWidget({
   locales: { zh, en },
   schema: PropsSchema,
   controls,
-  render: (element: HTMLElement, props: Props) => {
-    renderValve(element, props);
+  render: (element: HTMLElement, props: Props, ctx) => {
+    const en = !!ctx?.locale?.startsWith('en');
+    renderValve(element, props, en);
     return {
       update: (nextProps: Props) => {
-        renderValve(element, nextProps);
+        renderValve(element, nextProps, en);
       },
       destroy: () => {
         element.innerHTML = '';

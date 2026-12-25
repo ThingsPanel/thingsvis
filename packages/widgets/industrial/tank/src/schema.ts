@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const PropsSchema = z.object({
+  lineSymbol: z.boolean().optional(),
   /** Physical height represented by a full tank (scale max), meters */
   maxMeters: z.number().min(0.1).max(100).default(3),
   /** Liquid level in meters (0 … maxMeters) */

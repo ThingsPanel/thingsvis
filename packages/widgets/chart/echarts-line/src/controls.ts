@@ -25,7 +25,7 @@ export const controls = generateControls(PropsSchema, {
   overrides: {
     seriesName: {
       label: 'widgets.thingsvis-widget-chart-echarts-line.controls.seriesName',
-      placeholder: { zh: '留空则显示「值1」', en: 'Empty shows "Value 1"' },
+      placeholder: { zh: '留空则显示「数值」', en: 'Empty shows "Value"' },
     },
     showLegend: { label: 'widgets.thingsvis-widget-chart-echarts-line.controls.showLegend' },
     showXAxis: { label: 'widgets.thingsvis-widget-chart-echarts-line.controls.showXAxis' },

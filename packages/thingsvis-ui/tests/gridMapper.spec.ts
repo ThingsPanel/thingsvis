@@ -6,6 +6,8 @@ import {
   getEffectiveCols,
   gridToPixel,
   pixelToGrid,
+  placeResponsiveItems,
+  readableGridColumns,
   scaleGridPositionForResponsive,
   snapToGrid,
 } from '../src/utils/grid-mapper';
@@ -89,6 +91,35 @@ describe('grid-mapper utilities', () => {
     );
 
     expect(cols).toBe(12);
+  });
+
+  it('gives charts room on tablets and keeps explicit slots and authored data intact', () => {
+    const raw = { x: 19, y: 3, w: 5, h: 3 };
+    const cols = readableGridColumns('chart/echarts-pie', 115, 16);
+    expect(cols).toBe(2);
+    expect(readableGridColumns('basic/rectangle', 115, 16)).toBe(1);
+    expect(scaleGridPositionForResponsive(raw, 6, 24, cols)).toEqual({ x: 4, y: 3, w: 2, h: 3 });
+    const tablet = { ...raw, x: 20, w: 4 };
+    expect(scaleGridPositionForResponsive({ ...raw, layouts: { tablet } }, 6, 24, cols))
+      .toEqual({ x: 5, y: 3, w: 1, h: 3 });
+    expect(scaleGridPositionForResponsive(raw, 24, 24, cols)).toBe(raw);
+    expect(raw.w).toBe(5);
+  });
+
+  it('reserves hand-placed items, reuses empty columns and only then wraps', () => {
+    const item = { x: 0, y: 0, w: 2, h: 3, pinned: false };
+    const items = [
+      { ...item, id: 'a' },
+      { ...item, id: 'b', x: 1 },
+      { ...item, id: 'c', x: 2 },
+      { ...item, id: 'p', pinned: true },
+    ];
+    const result = placeResponsiveItems(items, 6, true);
+    expect(result.p).toMatchObject({ x: 0, y: 0 });
+    expect(result.a).toMatchObject({ x: 2, y: 0 });
+    expect(result.b).toMatchObject({ x: 4, y: 0 });
+    expect(result.c).toMatchObject({ x: 2, y: 3 });
+    expect(placeResponsiveItems(items, 6, false).a).toMatchObject({ x: 0, y: 0 });
   });
 
   it('projects alternate layouts without rounding adjacent cards into each other', () => {

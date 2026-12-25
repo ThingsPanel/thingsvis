@@ -14,6 +14,8 @@ const DEFAULT_SAMPLE_DATA = [
 ] as const;
 
 export const PropsSchema = z.object({
+  chartTitle:z.string().optional(),
+  chartUnit:z.string().optional(),
   /** 主色调 */
   primaryColor: z.string().default('').describe('props.primaryColor'),
 

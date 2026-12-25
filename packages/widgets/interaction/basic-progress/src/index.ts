@@ -100,13 +100,13 @@ function renderProgress(element: HTMLElement, props: Props, colors: WidgetColors
         gap: 8px;
         width: 100%;
         height: 100%;
-        padding: 4px 8px;
+        padding: 4px var(--w-control-inset, 8px);
         box-sizing: border-box;
       ">
         <div style="
           flex: 1 1 auto;
           min-width: 0;
-          height: ${trackHeight}px;
+          height: var(--w-track-height, ${trackHeight}px);
           border-radius: ${radius}px;
           overflow: hidden;
           background: ${trackColor};
@@ -140,13 +140,13 @@ function renderProgress(element: HTMLElement, props: Props, colors: WidgetColors
       justify-content: center;
       width: 100%;
       height: 100%;
-      padding: 8px 12px;
+      padding: 8px var(--w-control-inset, 12px);
       box-sizing: border-box;
     ">
       ${headerHtml}
       <div style="
         width: 100%;
-        height: 12px;
+        height: var(--w-track-height, 12px);
         border-radius: ${radius}px;
         overflow: hidden;
         background: ${trackColor};

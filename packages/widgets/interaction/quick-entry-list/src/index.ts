@@ -71,13 +71,13 @@ function renderWidget(element: HTMLElement, props: Props, emit?: WidgetOverlayCo
   if (props.showTitle && props.title) {
     const heading = document.createElement('div');
     heading.textContent = props.title;
-    heading.style.cssText = `padding:${standard ? '0 0 8px' : `18px ${props.itemPadding}px 8px`}; color:${props.textColor || 'var(--w-text-primary)'}; font-size:${props.titleFontSize}px; font-weight:600; line-height:1.4; flex:none;`;
+    heading.style.cssText = `padding:${standard ? '0 0 var(--w-content-gap)' : `18px ${props.itemPadding}px 8px`}; color:${props.textColor || 'var(--w-text-primary)'}; font-size:${props.titleFontSize}px; font-weight:600; line-height:var(--w-title-line,1.4); flex:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;`;
     root.appendChild(heading);
   }
 
   const list = document.createElement('div');
   list.setAttribute('role', 'list');
-  list.style.cssText = 'min-height:0; flex:1; overflow:auto; padding:2px 0;';
+  list.style.cssText = 'min-height:0; flex:1; overflow:auto; padding:0;';
 
   props.items.forEach((item, index) => {
     const entry = document.createElement('button');
@@ -86,8 +86,8 @@ function renderWidget(element: HTMLElement, props: Props, emit?: WidgetOverlayCo
     entry.setAttribute('role', 'listitem');
     entry.setAttribute('aria-label', item.title);
     entry.style.cssText = `
-      position:relative; display:flex; align-items:center; gap:var(--w-content-gap,16px); width:100%;
-      min-height:var(--w-list-height,auto); padding:${props.itemPadding}px ${standard ? 0 : props.itemPadding}px; border:0; background:transparent; color:inherit;
+      position:relative; display:flex; align-items:center; gap:var(--w-inline-gap,16px); width:100%;
+      min-height:var(--w-list-height, auto); padding:${props.itemPadding}px ${standard ? 0 : props.itemPadding}px; border:0; background:transparent; color:inherit;
       text-align:left; font:inherit; cursor:${item.disabled ? 'not-allowed' : 'pointer'};
       opacity:${item.disabled ? 0.5 : 1}; transition:background-color .16s ease; outline:none;
     `;
@@ -120,12 +120,14 @@ function renderWidget(element: HTMLElement, props: Props, emit?: WidgetOverlayCo
     content.style.cssText = 'display:flex; flex:1; min-width:0; flex-direction:column; gap:4px;';
     const title = document.createElement('span');
     title.textContent = item.title;
-    title.style.cssText = `overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:${props.textColor || 'var(--w-text-primary)'}; font-size:${props.itemTitleFontSize}px; font-weight:600; line-height:1.4;`;
+    title.title = item.title;
+    title.style.cssText = `overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:${props.textColor || 'var(--w-text-primary)'}; font-size:${props.itemTitleFontSize}px; font-weight:600; line-height:var(--w-body-line,1.4);`;
     content.appendChild(title);
     if (item.description) {
       const description = document.createElement('span');
       description.textContent = item.description;
-      description.style.cssText = `overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:${props.descriptionColor || 'var(--w-text-secondary)'}; font-size:${props.descriptionFontSize}px; line-height:1.45;`;
+      description.title = item.description;
+      description.style.cssText = `overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:${props.descriptionColor || 'var(--w-text-secondary)'}; font-size:${props.descriptionFontSize}px; line-height:var(--w-caption-line,1.45);`;
       content.appendChild(description);
     }
 

@@ -42,6 +42,7 @@ export const CameraPresetSchema = z.object({
 });
 
 export const PropsSchema = z.object({
+  examplePoster: z.string().optional(),
   modelUrl: z.string().default('').describe('Remote GLB/GLTF URL'),
   canvasBackgroundColor: z.string().default('transparent').describe('Canvas background color'),
   backgroundColor: z.string().optional().describe('Legacy canvas background color'),

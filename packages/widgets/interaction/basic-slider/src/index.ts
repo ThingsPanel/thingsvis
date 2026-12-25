@@ -8,7 +8,6 @@ import en from './locales/en.json';
 
 function renderSlider(element: HTMLElement, props: Props, colors: WidgetColors, emit?: (event: string, data: unknown) => void): () => void {
   const textPrimary = props.textColor || colors.fg;
-  const textSecondary = textPrimary + '99'; // 60% opacity
   const trackColor = props.trackColor || colors.primary;
   
   element.style.cssText = `
@@ -20,17 +19,23 @@ function renderSlider(element: HTMLElement, props: Props, colors: WidgetColors, 
     font-family: var(--w-font, Inter, Noto Sans SC, Noto Sans, sans-serif);
   `;
   
+  // Keep a full-height touch target when a grid row is only 50px high.
+  const inline = element.clientWidth >= 220 && element.clientHeight < 70;
   const labelHtml = props.label || props.showValue ? `
     <div style="
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 8px;
+      margin-bottom: ${inline ? 0 : 8}px;
+      ${inline ? 'gap: 10px; flex: none; max-width: 45%;' : ''}
     ">
       <span style="
         font-size: 13px;
         color: ${textPrimary};
         font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       ">${props.label}</span>
       ${props.showValue ? `
         <span style="
@@ -45,7 +50,8 @@ function renderSlider(element: HTMLElement, props: Props, colors: WidgetColors, 
   element.innerHTML = `
     <div style="
       display: flex;
-      flex-direction: column;
+      flex-direction: ${inline ? 'row' : 'column'};
+      ${inline ? 'align-items: center; gap: 12px;' : ''}
       justify-content: center;
       width: 100%;
       height: 100%;
@@ -62,6 +68,10 @@ function renderSlider(element: HTMLElement, props: Props, colors: WidgetColors, 
         ${props.disabled ? 'disabled' : ''}
         style="
           width: 100%;
+          min-width: 0;
+          height: var(--w-control-height, 16px);
+          min-height: 16px;
+          margin: 0;
           accent-color: ${trackColor};
           cursor: ${props.disabled ? 'not-allowed' : 'pointer'};
           opacity: ${props.disabled ? 0.5 : 1};
@@ -74,7 +84,14 @@ function renderSlider(element: HTMLElement, props: Props, colors: WidgetColors, 
   let timer: ReturnType<typeof setTimeout> | null = null;
   
   if (input) {
+    input.style.setProperty('--w-slider-color', trackColor);
+    const paint = () => {
+      const range = props.max - props.min;
+      input.style.setProperty('--w-slider-pct', (range > 0 ? (input.valueAsNumber - props.min) * 100 / range : 0) + '%');
+    };
+    paint();
     input.addEventListener('input', () => {
+      paint();
       const v = parseFloat(input.value);
       const valueLabel = element.querySelector('span:last-child');
       if (valueLabel && props.showValue) {

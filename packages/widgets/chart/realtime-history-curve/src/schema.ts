@@ -186,6 +186,7 @@ export const RealtimeHistoryConfigSchema = z.object({
 });
 
 export const PropsSchema = z.object({
+  previewSeries:z.array(z.object({name:z.string(),values:z.array(z.number())})).optional(),
   /**
    * Optional platform-bound history data. When present, the widget consumes
    * the resolved series instead of querying the legacy device configuration.

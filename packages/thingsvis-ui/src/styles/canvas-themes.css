@@ -277,6 +277,20 @@
 /* Scoped to new components. Density is independent of the palette. */
 [data-widget-density] {
   --w-font: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  /* Shared metrics for both the grid host and the fixed overlay. */
+  --w-title-size: 16px;
+  --w-title-line: 24px;
+  --w-body-size: 14px;
+  --w-body-line: 22px;
+  --w-caption-line: 20px;
+  --w-reading-line: 40px;
+  --w-header-height: 36px;
+  --w-status-size: 8px;
+  --w-track-height: 6px;
+  --w-tag-radius: 2px;
+  --w-trend-bg: transparent;
+  --w-trend-padding: 0;
+  --w-panel-shadow: 0 4px 12px var(--w-surface-shadow);
   --w-inset: 16px;
   --w-content-gap: 12px;
   --w-inline-gap: 8px;
@@ -285,18 +299,24 @@
   --w-control-inset: 12px;
   --w-row-height: 40px;
   --w-list-height: 60px;
+  --w-list-label-wrap: nowrap;
   --w-control-radius: 4px;
   --w-table-header: color-mix(in srgb, var(--w-text-primary) 4%, var(--w-surface));
   --w-caption-size: 13px;
   --w-reading-size: 32px;
-  --w-card-padding: var(--w-custom-inset, var(--w-inset));
+  /* The standard inset is measured from the outside edge, including the
+     1px border. A user-specified padding remains a literal CSS padding. */
+  --w-card-padding: var(--w-custom-inset, calc(var(--w-inset) - 1px));
   --w-card-radius: var(--w-custom-radius, 6px);
   --w-card-shadow: none;
   --w-card-subtitle: var(--w-text-secondary);
   --w-hover: color-mix(in srgb, var(--w-primary) 7%, transparent);
   --w-selected: color-mix(in srgb, var(--w-primary) 12%, var(--w-surface));
   --w-control-border: color-mix(in srgb, var(--w-text-secondary) 58%, var(--w-surface));
-  font: 400 14px/1.5 var(--w-font);
+  --w-pressed: color-mix(in srgb, var(--w-primary) 14%, transparent);
+  --w-focus: var(--w-primary);
+  --w-disabled-opacity: .5;
+  font: 400 var(--w-body-size)/var(--w-body-line) var(--w-font);
   font-variant-numeric: tabular-nums;
   color: var(--w-text-primary);
 }
@@ -305,27 +325,31 @@
   --w-content-gap: 8px;
   --w-control-height: 32px;
   --w-control-inset: 8px;
+  --w-header-height: 32px;
   --w-row-height: 36px;
   --w-list-height: 56px;
   --w-caption-size: 12px;
   --w-reading-size: 28px;
+  --w-reading-line: 36px;
 }
 [data-widget-density="touch"] {
   --w-inset: 12px;
   --w-control-height: 44px;
+  --w-header-height: 40px;
   --w-row-height: 44px;
   --w-list-height: 64px;
   --w-reading-size: 28px;
+  --w-reading-line: 36px;
 }
 [data-widget-density] :is(input, button, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--w-primary) !important;
+  outline: 2px solid var(--w-focus) !important;
   outline-offset: -2px;
 }
 [data-widget-density] :is(button, select):enabled:hover {
   box-shadow: inset 0 0 0 999px var(--w-hover);
 }
-[data-widget-density] button:enabled:active { filter: brightness(.94); }
-[data-widget-density] :is(input, select, button):disabled { cursor: not-allowed; }
+[data-widget-density] button:enabled:active { box-shadow: inset 0 0 0 999px var(--w-pressed); }
+[data-widget-density] :is(input, select, button):disabled { cursor: not-allowed; opacity: var(--w-disabled-opacity); }
 
 /* A narrow KPI tile gives the reading priority over its decorative icon. */
 [data-widget-density] [data-value-card-layout="side"] {
@@ -356,3 +380,51 @@
     gap: 16px !important;
   }
 }
+
+/* Table edges share the host content boundary. Keep configured spacing
+ * between columns and let larger text expand a row when needed. */
+[data-widget-density]:is([data-widget-type="basic/table"], [data-widget-type="basic/paged-table"]) :is(th, td) {
+  --w-cell-block: 0px;
+}
+[data-widget-density]:is([data-widget-type="basic/table"], [data-widget-type="basic/paged-table"]) :is(th, td):first-child {
+  --w-cell-start: 0px;
+}
+[data-widget-density]:is([data-widget-type="basic/table"], [data-widget-type="basic/paged-table"]) :is(th, td):last-child {
+  --w-cell-end: 0px;
+}
+
+[data-widget-density] input[type="range"][style*="--w-slider-color"] {
+  appearance: none;
+  background: linear-gradient(to right, var(--w-slider-color) var(--w-slider-pct), var(--w-surface-border) var(--w-slider-pct)) center / 100% 6px no-repeat;
+}
+[data-widget-density] input[type="range"][style*="--w-slider-color"]::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--w-surface);
+  border: 2px solid var(--w-slider-color);
+}
+[data-widget-density] input[type="range"][style*="--w-slider-color"]::-moz-range-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--w-surface);
+  border: 2px solid var(--w-slider-color);
+}
+
+/* Optional sequence in the card heading, independent of widget content. */
+[data-card-index]::after {
+  content: attr(data-card-index);
+  position: absolute;
+  inset-block-start: var(--w-card-padding, 16px);
+  inset-inline-end: var(--w-card-padding, 16px);
+  color: var(--w-text-secondary);
+  font: 400 12px/24px ui-monospace,monospace;
+  opacity: .8;
+  pointer-events: none;
+}
+[data-card-index] [data-card-shell-header] { padding-inline-end: 24px; }

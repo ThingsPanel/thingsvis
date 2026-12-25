@@ -220,13 +220,13 @@ function renderTrendBadge(
     <div style="
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      padding: 2px 8px;
-      border-radius: 999px;
+      gap: var(--w-label-gap, 3px);
+      padding: var(--w-trend-padding, 2px 8px);
+      border-radius: var(--w-tag-radius, 999px);
       font-size: ${Math.max(10, fontSize - 2)}px;
       font-weight: 600;
       color: ${color};
-      background: ${withAlpha(color, 0.1)};
+      background: var(--w-trend-bg, ${withAlpha(color, 0.1)});
       white-space: nowrap;
       flex-shrink: 0;
     ">
@@ -271,20 +271,24 @@ function renderCard(
     align,
   } = props;
 
+  const standard = !!element.closest('[data-widget-density]');
   const corner = iconPosition === 'topRight';
   const compact = corner && (element.clientWidth < 180 || element.clientHeight < 95);
   const titleSize = compact ? Math.min(titleFontSize, 14) : titleFontSize;
   const mainValueSize = compact ? Math.min(valueFontSize, 24) : valueFontSize;
+  const readingSize = standard && !compact && valueFontSize === 32
+    ? 'var(--w-reading-size, 32px)' : `${mainValueSize}px`;
+  const captionSize = standard && subtitleFontSize === 13
+    ? 'var(--w-caption-size, 13px)' : `${compact ? Math.min(subtitleFontSize, 12) : subtitleFontSize}px`;
   const unitSize = suffixFontSize;
   // Older device-model presets persisted the model unit in `unit`, while the
   // card renderer only displayed `suffix` (whose default is "元"). Prefer the
   // model unit when present so existing cards stay truthful without migration.
   const displaySuffix = unit?.trim() || suffix;
-  const subTitleSize = compact ? Math.min(subtitleFontSize, 12) : subtitleFontSize;
   const contentGap = 8;
   const titleColor = resolveLayeredColor({
     instance: titleColorProp,
-    theme: colors.textSecondary,
+    theme: standard ? colors.textPrimary : colors.textSecondary,
     fallback: colors.textSecondary,
   });
   const valueColor = resolveLayeredColor({
@@ -294,7 +298,7 @@ function renderCard(
   });
   const subtitleColor = resolveLayeredColor({
     instance: subtitleColorProp,
-    theme: colors.textMuted,
+    theme: standard ? colors.textSecondary : colors.textMuted,
     fallback: colors.textMuted,
   });
   const iconColor = resolveLayeredColor({
@@ -383,12 +387,12 @@ function renderCard(
   // Trend badge HTML
   const trendHtml = renderTrendBadge(trend, subtitleFontSize, trendUpColor, trendDownColor);
   const hasSideIcon = !!iconHtml && (iconPosition === 'left' || iconPosition === 'right');
-  const titleHtml = `
-    <div data-value-card-title="true" style="
+  const titleHtml = !title?.trim() ? '' : `
+    <div data-value-card-title="true" title="${escapeHtml(title)}" style="
       font-size: ${titleSize}px;
-      font-weight: ${corner ? 500 : 400};
+      font-weight: ${standard ? 600 : corner ? 500 : 400};
       color: ${titleColor};
-      line-height: 1.25;
+      line-height: ${compact ? "1.25" : "var(--w-title-line, 1.25)"};
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -402,7 +406,7 @@ function renderCard(
       display: flex;
       align-items: baseline;
       gap: 4px;
-      line-height: 1.2;
+      line-height: ${standard && !compact && valueFontSize === 32 ? "var(--w-reading-line)" : "1.2"};
       font-feature-settings: 'tnum';
       white-space: nowrap;
       overflow: hidden;
@@ -414,19 +418,19 @@ function renderCard(
       ${
         prefix
           ? `
-        <span style="font-size: ${unitSize}px; color: ${valueColor}; opacity: 0.8;">
+        <span style="font-size: ${unitSize}px; line-height:var(--w-caption-line,1.25); color: ${standard ? colors.textSecondary : valueColor};">
           ${escapeHtml(prefix)}
         </span>
       `
           : ''
       }
-      <span title="${escapeHtml(displayValue)}" style="min-width:0; overflow:hidden; text-overflow:ellipsis; font-size: ${mainValueSize}px; font-weight: 600; color: ${valueColor};">
+      <span title="${escapeHtml(displayValue)}" style="min-width:0; overflow:hidden; text-overflow:ellipsis; font-size: ${readingSize}; font-weight: 600; color: ${valueColor};">
         ${escapeHtml(displayValue)}
       </span>
       ${
         displaySuffix
           ? `
-        <span style="font-size: ${unitSize}px; color: ${valueColor}; opacity: 0.8;">
+        <span style="font-size: ${unitSize}px; line-height:var(--w-caption-line,1.25); color: ${standard ? colors.textSecondary : valueColor};">
           ${escapeHtml(displaySuffix)}
         </span>
       `
@@ -437,13 +441,13 @@ function renderCard(
   const subtitleHtml = subtitle
     ? `
     <div data-value-card-subtitle="true" title="${escapeHtml(subtitle)}" style="
-      font-size: ${subTitleSize}px;
+      font-size: ${captionSize};
       color: ${subtitleColor};
-      line-height: 1.25;
+      line-height: var(--w-caption-line, 1.25);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      width: 100%;
+      max-width: 100%;
     ">
       ${escapeHtml(subtitle)}
     </div>
@@ -476,20 +480,28 @@ function renderCard(
   const hasRow1 = !hasSideIcon && (iconHtml || trendHtml);
 
   const showFootnote = element.clientHeight >= (compact ? 74 : 98) && (subtitleHtml || trendHtml);
+  const meta = [props.sourceLabel, props.updateLabel].filter(Boolean).join('  ·  ');
+  const metaHtml = meta && element.clientHeight >= (showFootnote ? 140 : 112)
+    ? `<div data-value-card-meta title="${escapeHtml(meta)}"
+        style="margin-top:auto;color:${subtitleColor};font-size:${captionSize};line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+        ${escapeHtml(meta)}
+      </div>`
+    : '';
   const cornerLayout = `
     <div data-value-card-layout="summary" style="height:100%;display:flex;flex-direction:column;
-        justify-content:center;gap:${compact ? (element.clientHeight < 90 ? 3 : 12) : 10}px;color:${iconColor};">
-      <div style="display:flex;align-items:center;gap:8px">
+        justify-content:${standard && !compact ? 'flex-start' : 'center'};
+        gap:${compact ? '4px' : 'var(--w-content-gap, 10px)'};color:${iconColor};">
+      <div style="display:${titleHtml || iconHtml ? 'flex' : 'none'};align-items:center;gap:8px;justify-content:space-between">
         ${titleHtml}
         ${element.clientWidth < 115 || element.clientHeight < 68 ? '' : iconHtml}
       </div>
       <div style="display:flex;align-items:end;gap:8px;min-width:0">
-        <div style="display:flex;flex-direction:column;min-width:0;flex:1;gap:${compact ? 3 : 9}px">
+        <div style="display:flex;flex-direction:column;min-width:0;flex:1;gap:${compact ? "4px" : "var(--w-inline-gap,9px)"}">
           ${valueHtml}
           ${
             showFootnote
               ? `
-            <div style="display:flex;align-items:center;gap:5px;min-width:0">
+            <div style="display:flex;align-items:center;gap:var(--w-inline-gap,5px);min-width:0">
               ${subtitleHtml}${trendHtml}
             </div>`
               : ''
@@ -497,6 +509,7 @@ function renderCard(
         </div>
         ${history}
       </div>
+      ${metaHtml}
     </div>`;
   element.innerHTML = corner
     ? cornerLayout

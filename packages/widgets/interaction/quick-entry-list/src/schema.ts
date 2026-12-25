@@ -59,7 +59,7 @@ export const PropsSchema = z.object({
   itemTitleFontSize: z.number().min(12).max(28).default(16),
   descriptionFontSize: z.number().min(10).max(24).default(13),
   iconSize: z.number().min(32).max(80).default(52),
-  itemPadding: z.number().min(8).max(32).default(16),
+  itemPadding: z.number().min(4).max(32).default(16),
   textColor: z.string().default('#172033'),
   descriptionColor: z.string().default('#64748b'),
   dividerColor: z.string().default('#e8edf5'),

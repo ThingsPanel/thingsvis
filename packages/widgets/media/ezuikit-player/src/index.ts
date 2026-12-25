@@ -1,3 +1,4 @@
+import { setExamplePoster } from '@thingsvis/widget-sdk';
 import { metadata } from './metadata';
 import { PropsSchema, type Props } from './schema';
 import { controls } from './controls';
@@ -218,14 +219,15 @@ export const Main = defineWidget({
       justify-content:center;
       padding:16px;
       box-sizing:border-box;
-      color:rgba(255,255,255,0.72);
-      background:rgba(5,7,13,0.72);
+      color:var(--w-text-secondary,#60646c);
+      background:var(--w-surface,#fff);
       text-align:center;
       font-size:13px;
     `;
     const placeholderText = document.createElement('div');
     placeholder.appendChild(placeholderText);
     shell.appendChild(placeholder);
+    setExamplePoster(placeholder, currentProps.ezopenUrl || currentProps.deviceSerial ? undefined : currentProps.examplePoster, {camera:'CAM 01　东门'});
 
     const setState = (next: PlayerState, message?: string) => {
       const messages = getMessages(currentLocale).runtime;
@@ -398,7 +400,7 @@ export const Main = defineWidget({
 
     const setModeButtonStyle = (button: HTMLButtonElement, active: boolean) => {
       button.style.borderColor = active ? '#60a5fa' : 'rgba(255,255,255,0.28)';
-      button.style.background = active ? 'rgba(37,99,235,0.88)' : 'rgba(5,7,13,0.72)';
+      button.style.background = active ? 'var(--w-primary,#5b5bd6)' : 'rgba(5,7,13,0.72)';
       button.style.opacity = active ? '1' : '0.92';
     };
 
@@ -468,6 +470,7 @@ export const Main = defineWidget({
     return {
       update: (newProps: Props, newCtx: WidgetOverlayContext) => {
         currentProps = newProps;
+        setExamplePoster(placeholder, currentProps.ezopenUrl || currentProps.deviceSerial ? undefined : currentProps.examplePoster, {camera:'CAM 01　东门'});
         currentLocale = newCtx.locale;
         currentMode = newCtx.mode ?? currentMode;
         updateView();

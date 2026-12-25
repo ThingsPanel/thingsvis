@@ -5,7 +5,7 @@ import { defineWidget } from '@thingsvis/widget-sdk';
 import zh from './locales/zh.json';
 import en from './locales/en.json';
 
-function renderPump(element: HTMLElement, props: Props): void {
+function renderPump(element: HTMLElement, props: Props, en: boolean): void {
   element.style.width = '100%';
   element.style.height = '100%';
   element.style.display = 'block';
@@ -15,6 +15,19 @@ function renderPump(element: HTMLElement, props: Props): void {
   const impellerColor = props.hasError ? '#ff7875' : '#0ea5e9';
   const durSec = props.rpm > 0 ? Math.max(60 / props.rpm, 0.05).toFixed(3) : '1';
 
+  if (props.lineSymbol) {
+    element.style.color = props.hasError ? 'var(--w-status-critical, #db4437)' : props.baseColor || 'var(--w-primary, #5b5bd6)';
+    element.innerHTML = `
+      <svg width="100%" height="100%" viewBox="0 0 100 76" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" text-anchor="middle">
+        <path d="M3 32H27M50 8H95V16H70"/>
+        <circle cx="50" cy="32" r="24" fill="currentColor" fill-opacity=".09"/>
+        <path d="M39 17V47L66 32Z" fill="${props.isRunning ? 'currentColor' : 'none'}">
+          ${props.isRunning && props.rpm > 0 && !props.hasError ? '<animateTransform attributeName="transform" type="rotate" from="0 50 32" to="360 50 32" dur="' + durSec + 's" repeatCount="indefinite"/>' : ''}
+        </path>
+        <text x="50" y="72" font-size="12" stroke="none" fill="var(--w-text-primary)">${props.hasError ? en ? 'Fault' : '故障' : props.isRunning ? en ? 'Running' : '运行中' : en ? 'Stopped' : '已停止'}</text>
+      </svg>`;
+    return;
+  }
   element.innerHTML = `
 <svg width="100%" height="100%" viewBox="0 0 100 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style="display:block">
   <defs>
@@ -127,10 +140,11 @@ export const Main = defineWidget({
   locales: { zh, en },
   schema: PropsSchema,
   controls,
-  render: (element: HTMLElement, props: Props) => {
-    renderPump(element, props);
+  render: (element: HTMLElement, props: Props, ctx) => {
+    const en = !!ctx?.locale?.startsWith('en');
+    renderPump(element, props, en);
     return {
-      update: (nextProps: Props) => renderPump(element, nextProps),
+      update: (nextProps: Props) => renderPump(element, nextProps, en),
       destroy: () => {
         element.innerHTML = '';
       },

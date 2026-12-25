@@ -16,6 +16,13 @@ import { z } from 'zod';
 export const THINGSVIS_SANS_STACK = 'Inter, Noto Sans SC, Noto Sans, sans-serif';
 
 export const PropsSchema = z.object({
+  annotation: z.object({
+    kind: z.enum(['headline','section','palette','footer']),
+    prefix:z.string().optional(),
+    suffix:z.string().optional(),
+    themeNames:z.record(z.string(),z.string()).optional(),
+    swatches:z.array(z.tuple([z.string(),z.string()])).optional(),
+  }).optional(),
   // ========================================
   // Content
   // ========================================
@@ -28,6 +35,7 @@ export const PropsSchema = z.object({
   // ========================================
 
   /** Font size (px) */
+  fitWidth: z.boolean().optional(),
   fontSize: z.number().min(8).max(200).default(16).describe('props.fontSize'),
 
   /** Font family */

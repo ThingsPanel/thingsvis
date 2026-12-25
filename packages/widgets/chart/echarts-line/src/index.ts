@@ -34,11 +34,11 @@ const TIME_RANGE_MS: Record<Exclude<Props['timeRangePreset'], 'all'>, number> = 
   '30d': 30 * 24 * 60 * 60 * 1000,
 };
 const STANDALONE_LINE_SERIES = [
-  { name: '示例1', value: 1048 },
-  { name: '示例2', value: 735 },
-  { name: '示例3', value: 580 },
-  { name: '示例4', value: 984 },
-  { name: '示例5', value: 700 },
+  { name: '08:00', value: 1048 },
+  { name: '09:00', value: 735 },
+  { name: '10:00', value: 580 },
+  { name: '11:00', value: 984 },
+  { name: '12:00', value: 700 },
 ];
 
 type CategoryPoint = { name: string; value: number | null };
@@ -352,6 +352,7 @@ function buildOption(
   colors: WidgetColors,
   messages: RuntimeMessages,
   scale: number = 1,
+  standard = false,
 ): echarts.EChartsOption {
   const {
     data,
@@ -453,7 +454,7 @@ function buildOption(
             ),
         },
         axisLine: { lineStyle: { color: splitLineColor } },
-        axisTick: { show: true, lineStyle: { color: splitLineColor } },
+        axisTick: { show: !standard, lineStyle: { color: splitLineColor } },
       }
     : {
         show: showXAxis !== false,
@@ -468,7 +469,7 @@ function buildOption(
           margin: Math.max(8, Math.round(xLabelFontSize * 0.45)),
         },
         axisLine: { lineStyle: { color: splitLineColor } },
-        axisTick: { show: true, alignWithLabel: true, lineStyle: { color: splitLineColor } },
+        axisTick: { show: !standard, alignWithLabel: true, lineStyle: { color: splitLineColor } },
       };
 
   const defaultSeriesName = seriesName.trim() || messages.runtime?.defaultSeriesName || 'Value';
@@ -511,6 +512,11 @@ function buildOption(
           .join('<br/>');
       },
     },
+    title: props.chartTitle ? {
+      text:props.chartTitle+(props.chartUnit ? '  / '+props.chartUnit : ''),
+      left:0,top:0,padding:0,
+      textStyle:{color:colors.textPrimary,fontSize:16,fontWeight:600},
+    } : undefined,
     legend: {
       show: showSeriesLegend,
       data: normalizedSeries.map(({ name }) => name.trim() || defaultSeriesName),
@@ -524,10 +530,10 @@ function buildOption(
       textStyle: { color: resolvedAxisLabelColor, fontSize: legendTextFontSize },
     },
     grid: {
-      left: 10,
+      left: standard ? 4 : 10,
       // A time tick can be centred on the final point at the right edge.
-      right: isTimeSeries && showXAxis ? Math.max(10, Math.ceil(xLabelFontSize * 1.6)) : 10,
-      top: 10 + legendTopSpace,
+      right: isTimeSeries && showXAxis ? Math.max(10, Math.ceil(xLabelFontSize * 1.6)) : standard ? 4 : 10,
+      top: props.chartTitle ? Math.max(42,10 + legendTopSpace) : 10 + legendTopSpace,
       // containLabel already accounts for the X-axis labels. Adding the label
       // space here as well leaves an excessive blank area below the chart.
       bottom: 0,
@@ -540,11 +546,11 @@ function buildOption(
       scale: props.scaleYAxis,
       min: hasData ? undefined : 0,
       max: hasData ? undefined : 1,
-      splitLine: { lineStyle: { color: splitLineColor } },
+      splitLine: { lineStyle: { color: splitLineColor, type: standard ? 'dashed' as const : 'solid' as const } },
       axisLabel: { color: resolvedAxisLabelColor, fontSize: yLabelFontSize },
       // 补充刻度展示属性
-      axisLine: { show: true, lineStyle: { color: splitLineColor } },
-      axisTick: { show: true, lineStyle: { color: splitLineColor } },
+      axisLine: { show: !standard, lineStyle: { color: splitLineColor } },
+      axisTick: { show: !standard, lineStyle: { color: splitLineColor } },
     },
     series: normalizedSeries.map(({ name, normalized }, index) => {
       const seriesColor = getSeriesColor(index);
@@ -628,9 +634,10 @@ function renderChart(element: HTMLElement, props: Props, ctx: WidgetOverlayConte
         if (!chart.isDisposed()) {
           chart.resize();
           const { cw, ch } = readChartHostSize();
-          const scale = computeScale(cw, ch);
+          const standard = !!element.closest('[data-widget-density]');
+          const scale = standard ? 1 : computeScale(cw, ch);
           colors = resolveWidgetColors(element);
-          chart.setOption(buildOption(currentProps, colors, messages, scale), {
+          chart.setOption(buildOption(currentProps, colors, messages, scale, standard), {
             replaceMerge: ['dataset', 'series', 'xAxis', 'yAxis', 'graphic', 'legend'],
           });
         }

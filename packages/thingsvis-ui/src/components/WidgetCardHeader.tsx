@@ -44,7 +44,7 @@ export const WidgetCardHeader: React.FC<WidgetCardHeaderProps> = ({
             marginTop: title ? cardHeading.subtitleGap : 0,
             fontSize: cardHeading.caption,
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-            lineHeight: 1.4,
+            lineHeight: cardHeading.captionLine,
             color: subtitleColor,
             fontFamily: cardHeading.font,
           }}

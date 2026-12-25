@@ -49,6 +49,7 @@ echarts.use([
   CanvasRenderer,
 ]);
 type SeriesState = {
+  synthetic?: boolean;
   key: string;
   points: TimePoint[];
   statPoints?: TimePoint[];
@@ -72,6 +73,17 @@ function createPreviewState(data: RealtimeHistoryConfig['data']): SeriesState {
     })),
     comparison: [],
   };
+}
+
+function previewStates(props: Props, data:RealtimeHistoryConfig['data']):SeriesState[] {
+  const series=props.previewSeries?.filter(item=>item.values.length>1);
+  if(!series?.length) return [createPreviewState(data)];
+  const {start,end}=getTimeBounds(data);
+  return series.map(({name,values})=>({
+    key:name,synthetic:true,
+    comparison:[],
+    points:values.map((value,i)=>({time:Math.round(start+(end-start)*i/(values.length-1)),value})),
+  }));
 }
 
 function resolveSeriesStyle(
@@ -213,6 +225,7 @@ export function buildChartOption(
   fixedTimeBounds = true,
   // Legacy dashboards used a fixed palette for metrics without saved styles.
   palette: readonly string[] = ['#6965db', '#91cc75', '#fac858', '#ee6666', '#73c0de', '#3ba272'],
+  hostInset = false,
 ): echarts.EChartsCoreOption {
   const bounds = getTimeBounds(config.data);
   const span = Math.max(1, bounds.end - bounds.start);
@@ -239,7 +252,7 @@ export function buildChartOption(
     const thresholds = config.analysis.thresholds.filter((item) => item.yAxisId === style.yAxisId);
     // Synthetic samples are evenly spaced over the chosen range. Only real
     // readings should be checked against the device aggregation interval.
-    const lineData = state.key === PREVIEW_SERIES_KEY
+    const lineData = state.synthetic || state.key === PREVIEW_SERIES_KEY
       ? state.points.map(({ time, value }) => [time, value])
       : processNulls(state.points, config);
     const areaStyle =
@@ -367,11 +380,12 @@ export function buildChartOption(
     legendPosition === 'bottom' && config.analysis.legend.show
       ? styleConfig.legendFontSize + 16
       : 0;
+  const plotInset = hostInset ? 4 : 16;
   const automaticGrid = {
-    left: 16 + Math.max(0, leftAxisCount - 1) * 48 + (legendPosition === 'left' ? 72 : 0),
-    right: 16 + Math.max(0, rightAxisCount - 1) * 48 + (legendPosition === 'right' ? 72 : 0),
-    top: legendPosition === 'top' && config.analysis.legend.show ? 40 : 16,
-    bottom: 8 + xAxisTitleReserve + rotatedLabelReserve + bottomLegendReserve,
+    left: plotInset + Math.max(0, leftAxisCount - 1) * 48 + (legendPosition === 'left' ? 72 : 0),
+    right: plotInset + Math.max(0, rightAxisCount - 1) * 48 + (legendPosition === 'right' ? 72 : 0),
+    top: legendPosition === 'top' && config.analysis.legend.show ? (hostInset ? 32 : 40) : 16,
+    bottom: (hostInset ? 0 : 8) + xAxisTitleReserve + rotatedLabelReserve + bottomLegendReserve,
   };
   const gridMargins =
     layoutConfig.marginMode === 'custom'
@@ -383,7 +397,7 @@ export function buildChartOption(
         }
       : automaticGrid;
   return {
-    animation: !states.some((state) => state.key === PREVIEW_SERIES_KEY) && states.reduce((sum, state) => sum + state.points.length, 0) < 2000,
+    animation: !states.some((state) => state.synthetic || state.key === PREVIEW_SERIES_KEY) && states.reduce((sum, state) => sum + state.points.length, 0) < 2000,
     backgroundColor: 'transparent',
     color: colors.series,
     grid: {
@@ -393,7 +407,7 @@ export function buildChartOption(
     legend: {
       show: config.analysis.legend.show,
       selectedMode: config.analysis.legend.filterable,
-      top: legendPosition === 'top' ? 6 : undefined,
+      top: legendPosition === 'top' ? (hostInset ? 0 : 6) : undefined,
       bottom: legendPosition === 'bottom' ? 4 : undefined,
       left: legendPosition === 'left' ? 4 : legendPosition === 'right' ? undefined : 'center',
       right: legendPosition === 'right' ? 4 : undefined,
@@ -514,7 +528,7 @@ export function buildChartOption(
         },
         axisTick: { show: axis.showTicks, lineStyle: { color: axisLineColor } },
         axisLine: { show: axis.showAxisLine, lineStyle: { color: axisLineColor } },
-        splitLine: { show: axis.showGrid, lineStyle: { color: gridLineColor } },
+        splitLine: { show: axis.showGrid, lineStyle: { color: gridLineColor, type: hostInset ? 'dashed' : 'solid' } },
       };
     }),
     visualMap,
@@ -627,12 +641,38 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
   applyButton.type = 'button';
   applyButton.style.cssText = 'padding:4px 10px;border:0;border-radius:4px;background:var(--w-primary,#4f63d9);color:#fff;cursor:pointer';
   customPanel.append(startLabel, endLabel, customError, applyButton);
+  const layoutHeader = () => {
+    const standard = element.closest('[data-widget-density]');
+    const style = getComputedStyle(element);
+    const metric = (key: string, fallback: number) =>
+      Number.parseFloat(style.getPropertyValue(key)) || fallback;
+    const control = standard ? metric('--w-control-height', 36) : 30;
+    const gap = standard ? metric('--w-content-gap', 12) : 10;
+    const line = Math.max(24, Math.ceil(props.config.header.fontSize * 1.5));
+    const hasRange = props.data === undefined;
+    const row = Math.max(props.config.header.show ? line : 0, hasRange ? control : 0);
+    const inset = standard ? 0 : 12;
+    const wrap = hasRange && props.config.header.show && element.clientWidth > 0 &&
+      element.clientWidth < (parseFloat(rangeSelect.style.width) || 120) + 100 + 2 * inset;
+    const controlTop = wrap ? line + 4 : Math.max(0, (row - control) / 2);
+    for (const el of [rangeSelect, mobileTrigger]) {
+      el.style.height = control + 'px';
+      el.style.top = controlTop + 'px';
+      el.style.right = inset + 'px';
+      el.style.fontFamily = 'var(--w-font, system-ui)';
+    }
+    rangeArrow.style.top = controlTop + control / 2 - 5 + 'px';
+    rangeArrow.style.right = inset + 16 + 'px';
+    title.style.left = inset + 'px';
+    title.style.right = hasRange && !wrap ? (parseFloat(rangeSelect.style.width) + inset + 8) + 'px' : inset + 'px';
+    title.style.top = (wrap ? 0 : Math.max(0, (row - line) / 2)) + 'px';
+    title.style.lineHeight = line + 'px';
+    return wrap ? controlTop + control + gap : row ? row + gap : 0;
+  };
   const setStatus = (message: string, noData = false) => {
     status.textContent = message;
     status.style.left = noData ? '50%' : '12px';
-    const headerHeight = props.config.header.show
-      ? Math.max(40, Math.ceil(props.config.header.fontSize * 1.35) + 12)
-      : props.data === undefined ? 40 : 0;
+    const headerHeight = layoutHeader();
     status.style.top = noData ? `calc(50% + ${headerHeight / 2}px)` : `${headerHeight + 32}px`;
     status.style.transform = noData ? 'translate(-50%, -50%)' : '';
     status.style.textAlign = noData ? 'center' : '';
@@ -677,7 +717,7 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
     const width = Math.max(98, Math.min(144, textWidth + 52));
     rangeSelect.style.width = `${width}px`;
     mobileTrigger.textContent = `${label}  ▾`;
-    title.style.right = props.data === undefined ? `${width + 24}px` : '12px';
+    chartHost.style.top = layoutHeader() + 'px';
   };
   const syncRangeControl = () => {
     const english = String(ctx.locale).toLowerCase().startsWith('en');
@@ -712,16 +752,16 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
       title.textContent = props.config.header.title.trim() || (String(ctx.locale).toLowerCase().startsWith('en') ? 'History curve' : '历史曲线');
       title.style.display = props.config.header.show ? '' : 'none';
       title.style.color = colors.textPrimary;
-      title.style.font = `600 ${props.config.header.fontSize}px/1.35 system-ui`;
-      const headerHeight = props.config.header.show
-        ? Math.max(40, Math.ceil(props.config.header.fontSize * 1.35) + 12)
-        : props.data === undefined ? 40 : 0;
+      title.style.font = `600 ${props.config.header.fontSize}px/1.5 var(--w-font, system-ui)`;
+      title.title = title.textContent;
+      const headerHeight = layoutHeader();
       chartHost.style.top = `${headerHeight}px`;
       chart.resize();
       chart.setOption(buildChartOption(
         activeConfig(), states, colors,
         props.data === undefined && activeConfig().data.deviceId !== '__template__',
         element.closest('[data-widget-density]') ? colors.series : undefined,
+        !!element.closest('[data-widget-density]'),
       ), {
         notMerge: true,
       });
@@ -800,14 +840,14 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
     }
     if (config.data.deviceId === '__template__') {
       controller?.abort();
-      states = [createPreviewState(config.data)];
+      states = previewStates(props,config.data);
       setStatus('');
       draw();
       return;
     }
     if (!config.data.deviceId || !config.data.metricKeys.length) {
       states =
-        !config.data.deviceId && config.data.metricKeys.length === 0 ? [createPreviewState(config.data)] : [];
+        !config.data.deviceId && config.data.metricKeys.length === 0 ? previewStates(props,config.data) : [];
       setStatus(states.length > 0 ? '' : text.empty || '请选择设备和指标字段');
       draw();
       return;

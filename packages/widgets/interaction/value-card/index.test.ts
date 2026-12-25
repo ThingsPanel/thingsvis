@@ -54,6 +54,8 @@ describe('interaction/value-card widget', () => {
       suffix: '台',
       precision: 0,
       subtitle: '较昨日 +152 台',
+      sourceLabel: '园区总表',
+      updateLabel: '16:30 更新',
       sparkline: [{ value: 10 }, { value: 12 }, { value: 11 }],
     });
     const harness = mountWidget(Main, { locale: 'zh', props });
@@ -66,6 +68,9 @@ describe('interaction/value-card widget', () => {
     expect(el.querySelector('[data-value-card-sparkline] polyline')?.getAttribute('points')).toBe(
       '0.00,31.00 50.00,3.00 100.00,17.00',
     );
+    expect(el.querySelector('[data-value-card-meta]')).toBeNull();
+    harness.update({ props, size: { width: 300, height: 168 } });
+    expect(el.querySelector('[data-value-card-meta]')?.textContent).toContain('园区总表  ·  16:30 更新');
     harness.update({ props: { ...props, sparkline: [] }, size: { width: 300, height: 112 } });
     expect(el.querySelector('[data-value-card-sparkline]')).toBeNull();
     harness.update({ props, size: { width: 136, height: 80 } });

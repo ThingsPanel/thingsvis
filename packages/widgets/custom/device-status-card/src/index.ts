@@ -1,4 +1,5 @@
-import { defineWidget, resolveWidgetColors, type WidgetColors } from "@thingsvis/widget-sdk";
+import { statusGlyph } from '@thingsvis/widget-sdk';
+import { defineWidget, resolveWidgetColors, type WidgetOverlayContext, type WidgetColors } from "@thingsvis/widget-sdk";
 import { controls } from "./controls";
 import { metadata } from "./metadata";
 import { PropsSchema, type Props } from "./schema";
@@ -40,16 +41,28 @@ function escapeHtml(input: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
-function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): void {
+function renderCard(element: HTMLElement, props: Props, colors: WidgetColors, locale?: string): void {
+  const en = locale?.startsWith("en");
+  const labels = en
+    ? { online: "Online", warning: "Warning", offline: "Offline", maintenance: "Maintenance", unknown: "Unknown" }
+    : { online: "在线", warning: "告警", offline: "离线", maintenance: "维护", unknown: "未知" };
+  const label = props.statusLabel || labels[props.status] || labels.unknown;
   const statusColor = {
+    unknown: colors.statusOffline,
     online: colors.statusOnline,
     warning: colors.statusWarning,
     offline: colors.statusOffline,
     maintenance: colors.statusMaintenance,
   }[props.status] ?? colors.primary;
-  const progressColor = props.progressColor || statusColor;
   const standard = !!element.closest('[data-widget-density]');
-  const short = standard && element.clientHeight < 136;
+  const short = standard && element.clientHeight < 144;
+  const progressColor = props.progressColor || (standard ? colors.primary : statusColor);
+  const captionSize = standard && props.metaFontSize === 13
+    ? "var(--w-caption-size)" : props.metaFontSize + "px";
+  const readingSize = standard && props.valueFontSize === 32
+    ? "var(--w-reading-size)" : props.valueFontSize + "px";
+  const showSecondary = props.secondaryValue != null && props.secondaryValue !== "" && props.secondaryValue !== "—";
+  const showProgress = props.progress != null && Number.isFinite(props.progress);
   const surfaceBg = colors.surface;
   const shadowColor = colors.surfaceShadow;
   const titleColor = colors.textPrimary;
@@ -72,36 +85,36 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
       width:100%;
       height:100%;
       box-sizing:border-box;
-      ${standard ? "justify-content:space-between;overflow:auto;" : `border-radius:18px;
+      ${standard ? "justify-content:flex-start;overflow:auto;" : `border-radius:18px;
       background:${surfaceBg};
       border:1px solid ${colors.surfaceBorder};
       box-shadow:0 10px 26px ${shadowColor};
       padding:${compactPadding};`}
       display:flex;
       flex-direction:column;
-      gap:${standard ? (props.compact || short ? 4 : 8) : gap}px;
+      gap:${standard ? (props.compact || short ? "4px" : "var(--w-content-gap)") : gap + "px"};
     ">
       <div style="
         display:flex;
         align-items:flex-start;
         justify-content:space-between;
-        gap:12px;
+        gap:var(--w-inline-gap,12px);
       ">
         <div style="min-width:0;">
-          <div style="
+          <div title="${escapeHtml(props.title)}" style="
             color:${titleColor};
             font-size:${props.titleFontSize}px;
             font-weight:600;
-            line-height:1.35;
+            line-height:var(--w-title-line,1.35);
             white-space:nowrap;
             overflow:hidden;
             text-overflow:ellipsis;
           ">${escapeHtml(props.title)}</div>
           <div style="
-            display:${short ? "none" : "block"};
+            display:${short || !props.zone ? "none" : "block"};
             margin-top:var(--w-label-gap,4px);
             color:${metaColor};
-            font-size:${props.metaFontSize}px;
+            font-size:${captionSize};line-height:var(--w-caption-line,normal);
             white-space:nowrap;
             overflow:hidden;
             text-overflow:ellipsis;
@@ -109,76 +122,77 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
         </div>
         <div style="
           flex:0 0 auto;
-          ${standard ? "display:flex;align-items:center;gap:6px;margin-top:4px;" : `padding:6px 10px;
+          ${standard ? `display:flex;align-items:center;gap:var(--w-label-gap);font-size:${captionSize};line-height:var(--w-title-line);` : `padding:6px 10px;
           border-radius:999px;
           background:${withAlpha(statusColor, 0.12)};
           color:${statusColor};
-          font-size:${props.metaFontSize}px;
+          font-size:${captionSize};line-height:var(--w-caption-line,normal);
           font-weight:600;
           line-height:1;`}
-        ">${standard ? `<span style="width:7px;height:7px;border-radius:50%;background:${statusColor}"></span>` : ""}${escapeHtml(props.statusLabel)}</div>
+        ">${standard ? statusGlyph(props.status) : ""}${escapeHtml(label)}</div>
       </div>
 
       <div style="
         display:flex;
         align-items:flex-end;
+        flex-wrap:wrap;
         justify-content:space-between;
         gap:var(--w-inline-gap,18px);
       ">
-        <div>
+        <div style="${standard ? "flex:1;min-width:40%;" : ""}">
           <div style="
             color:${metaColor};
-            font-size:${props.metaFontSize}px;
+            font-size:${captionSize};line-height:var(--w-caption-line,normal);
             margin-bottom:4px;
           ">${escapeHtml(props.primaryLabel)}</div>
           <div style="
             color:${titleColor};
-            font-size:${props.valueFontSize}px;
-            font-weight:700;
-            line-height:1;
+            font-size:${readingSize};
+            font-weight:${standard ? 600 : 700};
+            line-height:var(--w-reading-line,1);
             letter-spacing:-0.02em;
           ">
-            ${escapeHtml(props.primaryValue)}<span style="font-size:${Math.max(props.valueFontSize * 0.48, 12)}px;margin-left:4px;font-weight:600;color:${metaColor};">${escapeHtml(props.primaryUnit)}</span>
+            ${escapeHtml(props.primaryValue)}<span style="font-size:${standard ? captionSize : Math.max(props.valueFontSize * 0.48, 12) + "px"};margin-left:4px;font-weight:400;color:${metaColor};">${props.primaryValue === "—" ? "" : escapeHtml(props.primaryUnit)}</span>
           </div>
         </div>
-        <div style="text-align:right;">
+        <div style="display:${showSecondary ? "block" : "none"};${standard ? "flex:1;min-width:40%;padding-left:var(--w-content-gap);border-left:1px solid var(--w-border);" : "text-align:right;"}">
           <div style="
             color:${metaColor};
-            font-size:${props.metaFontSize}px;
+            font-size:${captionSize};line-height:var(--w-caption-line,normal);
             margin-bottom:4px;
           ">${escapeHtml(props.secondaryLabel)}</div>
           <div style="
             color:${titleColor};
-            font-size:${Math.max(props.valueFontSize * 0.6, 16)}px;
+            font-size:${standard ? readingSize : Math.max(props.valueFontSize * 0.6, 16) + "px"};
             font-weight:600;
-            line-height:1.1;
+            line-height:var(--w-reading-line,1.1);
           ">
-            ${escapeHtml(props.secondaryValue)}<span style="font-size:${Math.max(props.valueFontSize * 0.34, 11)}px;margin-left:4px;color:${subtleColor};">${escapeHtml(props.secondaryUnit)}</span>
+            ${escapeHtml(props.secondaryValue)}<span style="font-size:${standard ? captionSize : Math.max(props.valueFontSize * 0.34, 11) + "px"};margin-left:4px;font-weight:400;color:${standard ? metaColor : subtleColor};">${props.secondaryValue === "—" ? "" : escapeHtml(props.secondaryUnit)}</span>
           </div>
         </div>
       </div>
 
-      <div>
+      <div style="display:${showProgress ? "block" : "none"};margin-top:auto;">
         <div style="
           display:flex;
           align-items:center;
           justify-content:space-between;
           margin-bottom:var(--w-label-gap,8px);
           color:${metaColor};
-          font-size:${props.metaFontSize}px;
+          font-size:${captionSize};line-height:var(--w-caption-line,normal);
         ">
-          <span>运行强度</span>
-          <span>${Math.round(props.progress)}%</span>
+          <span>${en ? "Operating level" : "运行强度"}</span>
+          <span>${props.progress == null ? "—" : Math.round(props.progress) + "%"}</span>
         </div>
         <div style="
           width:100%;
-          height:${standard ? 5 : 8}px;
+          height:var(--w-track-height,8px);
           border-radius:999px;
           background:${withAlpha(colors.fg, 0.12)};
           overflow:hidden;
         ">
           <div style="
-            width:${Math.max(0, Math.min(100, props.progress))}%;
+            width:${Math.max(0, Math.min(100, props.progress ?? 0))}%;
             height:100%;
             border-radius:999px;
             background:${standard ? progressColor : `linear-gradient(90deg, ${withAlpha(progressColor, 0.72)}, ${progressColor})`};
@@ -201,26 +215,28 @@ export const Main = defineWidget({
   locales: { zh, en },
   schema: PropsSchema,
   controls,
-  render: (element: HTMLElement, props: Props) => {
+  render: (element: HTMLElement, props: Props, ctx: WidgetOverlayContext) => {
+    let locale = ctx?.locale;
     let currentProps = props;
     let colors = resolveWidgetColors(element);
 
-    renderCard(element, currentProps, colors);
+    renderCard(element, currentProps, colors, locale);
 
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(() => {
         colors = resolveWidgetColors(element);
-        renderCard(element, currentProps, colors);
+        renderCard(element, currentProps, colors, locale);
       });
       observer.observe(element);
     }
 
     return {
-      update: (nextProps: Props) => {
+      update: (nextProps: Props, nextCtx: WidgetOverlayContext) => {
+        locale = nextCtx?.locale ?? locale;
         currentProps = nextProps;
         colors = resolveWidgetColors(element);
-        renderCard(element, currentProps, colors);
+        renderCard(element, currentProps, colors, locale);
       },
       destroy: () => {
         observer?.disconnect();

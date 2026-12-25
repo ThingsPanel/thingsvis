@@ -351,6 +351,27 @@ describe('chart/realtime-history-curve widget runtime', () => {
     harness.destroy();
   });
 
+  it('renders both full-range demo series without treating spaced samples as outages', async () => {
+    const { default: Main } = await import('./src/index');
+    const harness = mountWidget(Main, {
+      props: {
+        config: getDefaultProps().config,
+        previewSeries: [{name:'总负荷',values:[900,1250,1100]}, {name:'光伏',values:[260,500,460]}],
+      },
+    });
+    try {
+      await vi.waitFor(() => expect(chartMock.options.at(-1)?.series).toHaveLength(2));
+      const series = chartMock.options.at(-1)?.series;
+      expect(series?.map((line: {name:string})=>line.name)).toEqual(['总负荷','光伏']);
+      for(const line of series) {
+        expect(line.data).toHaveLength(3);
+        expect(line.data).not.toContainEqual([expect.any(Number), null]);
+      }
+    } finally {
+      harness.destroy();
+    }
+  });
+
   it('previews a template metric without querying the placeholder device', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

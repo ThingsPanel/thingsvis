@@ -1,3 +1,4 @@
+import { tableStatusGlyph } from '@thingsvis/widget-sdk';
 import { metadata } from './metadata';
 import { PropsSchema, getDefaultProps, type Props } from './schema';
 import { controls } from './controls';
@@ -127,7 +128,7 @@ function renderTable(element: HTMLElement, props: Props, colors: WidgetColors): 
       const title = col.title || col.key;
       tableHtml += `<th style="
         text-align: ${col.align || 'left'};
-        box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;
+        box-sizing:border-box;height:var(--w-header-height,auto);line-height:var(--w-caption-line,normal);padding:var(--w-cell-block,${cellPadding}px) var(--w-cell-end,${cellPadding}px) var(--w-cell-block,${cellPadding}px) var(--w-cell-start,${cellPadding}px);
         font-weight: ${headerWeight};
         font-size: ${headerFontSize}px;
         color: ${finalHeaderColor};
@@ -159,7 +160,7 @@ function renderTable(element: HTMLElement, props: Props, colors: WidgetColors): 
         const align = col.align || 'left';
         tableHtml += `<td style="
           text-align: ${align};
-          box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;
+          box-sizing:border-box;height:var(--w-row-height,auto);line-height:var(--w-body-line,normal);padding:var(--w-cell-block,${cellPadding}px) var(--w-cell-end,${cellPadding}px) var(--w-cell-block,${cellPadding}px) var(--w-cell-start,${cellPadding}px);
           color: ${finalBodyColor};
           font-weight: ${bodyWeight};
           font-size: ${bodyFontSize}px;
@@ -168,7 +169,7 @@ function renderTable(element: HTMLElement, props: Props, colors: WidgetColors): 
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
-        ">${escapeHtml(value)}</td>`;
+        ">${element.closest('[data-widget-density]') ? tableStatusGlyph(String(col.key), value) : ''}${escapeHtml(value)}</td>`;
       });
       
       tableHtml += '</tr>';
@@ -177,7 +178,7 @@ function renderTable(element: HTMLElement, props: Props, colors: WidgetColors): 
     // Empty state
     const colCount = columns?.length || 1;
     tableHtml += `<tr><td colspan="${colCount}" style="
-      box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;
+      box-sizing:border-box;height:var(--w-row-height,auto);line-height:var(--w-body-line,normal);padding:var(--w-cell-block,${cellPadding}px) var(--w-cell-end,${cellPadding}px) var(--w-cell-block,${cellPadding}px) var(--w-cell-start,${cellPadding}px);
       text-align: center;
       color: ${textSecondary};
       font-style: italic;

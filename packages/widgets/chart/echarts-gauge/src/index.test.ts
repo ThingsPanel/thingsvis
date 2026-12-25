@@ -16,6 +16,15 @@ function firstSeries(option: ReturnType<typeof buildOption>): any {
 }
 
 describe('echarts gauge compatibility', () => {
+  it('keeps the value on narrow dials without clipped tick labels', () => {
+    const props = { ...getDefaultProps(), data: 67, showAxisLabels: true };
+    const series = firstSeries(buildOption(props, colors, 0.6, 92));
+    expect(series.axisLabel.show).toBe(false);
+    expect(series.title.show).toBe(false);
+    expect(series.data[0].value).toBe(67);
+    expect(firstSeries(buildOption(props, colors, 1, 300)).axisLabel.show).toBe(true);
+  });
+
   it('keeps legacy rendering defaults without thresholds', () => {
     const series = firstSeries(buildOption({ ...getDefaultProps(), data: 67 }, colors));
     expect(series.min).toBe(0);

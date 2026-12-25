@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 export const PropsSchema = z.object({
+  exampleHeading:z.string().optional(),
+  exampleText:z.string().optional(),
+  examplePoster: z.string().optional(),
     /** 网页地址 */
     src: z.string().default('').describe('props.iframeUrl'),
     title: z.string().default('网页').describe('props.title'),

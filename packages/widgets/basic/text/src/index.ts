@@ -1,3 +1,4 @@
+import { drawAnnotation } from './annotation';
 import {
   defineWidget,
   resolveLayeredColor,
@@ -76,7 +77,10 @@ function applyStyles(
   element.textContent = content.text;
   element.dataset.thingsvisPlaceholder = content.isPlaceholder ? 'true' : 'false';
 
-  element.style.fontSize = `${props.fontSize}px`;
+  const responsive = props.fitWidth && !content.text.includes('\n');
+  element.style.fontSize = responsive
+    ? 'min(' + props.fontSize + 'px, max(12px, ' + (96 / Math.max(1, Array.from(content.text).length)) + 'cqw))'
+    : props.fontSize + 'px';
   element.style.fontFamily = normalizeFontFamily(props.fontFamily);
   element.style.fontWeight = props.fontWeight;
   element.style.fontStyle = props.fontStyle;
@@ -141,6 +145,7 @@ export const Main = defineWidget({
     element.style.userSelect = 'none';
     element.style.boxSizing = 'border-box';
     element.dataset.thingsvisOverlay = 'basic-text';
+    element.style.containerType = 'inline-size';
 
     let currentCtx = ctx;
     let currentProps = props;
@@ -158,6 +163,7 @@ export const Main = defineWidget({
     const renderText = () => {
       colors = resolveWidgetColors(element);
       applyStyles(textEl, currentProps, currentCtx, colors);
+      if (currentProps.annotation) drawAnnotation(textEl,currentProps);
       const autoHeight = currentProps.resizeMode === 'autoHeight';
       textEl.style.height = autoHeight ? 'auto' : '100%';
       element.style.alignItems = autoHeight ? 'flex-start' : getVerticalAlign(currentProps.verticalAlign);
@@ -165,16 +171,22 @@ export const Main = defineWidget({
     renderText();
 
     let themeObserver: MutationObserver | null = null;
-    const themeTarget = element.closest('[data-canvas-theme]');
-    if (themeTarget && typeof MutationObserver !== 'undefined') {
-      themeObserver = new MutationObserver(() => renderText());
-      themeObserver.observe(themeTarget, { attributes: true, attributeFilter: ['data-canvas-theme'] });
-    }
+    let themeTarget: Element | null = null;
+    const observeTheme = () => {
+      const target = element.closest('[data-canvas-theme]');
+      if (!target || target === themeTarget || typeof MutationObserver === 'undefined') return;
+      themeObserver?.disconnect();
+      themeTarget = target;
+      themeObserver = new MutationObserver(renderText);
+      themeObserver.observe(target,{attributes:true,attributeFilter:currentProps.annotation ? ['data-canvas-theme','style'] : ['data-canvas-theme']});
+    };
+    observeTheme();
 
     return {
       update: (nextProps: Props, nextCtx: WidgetOverlayContext) => {
         currentProps = nextProps;
         currentCtx = nextCtx;
+        observeTheme();
         renderText();
       },
       destroy: () => {

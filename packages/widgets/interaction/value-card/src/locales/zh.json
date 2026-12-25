@@ -13,6 +13,8 @@
                 "subtitle": "副文案描述",
                 "prefix": "值前缀（如 $ ¥）",
                 "iconPositionTopRight": "右上角",
+                "sourceLabel": "数据来源",
+                "updateLabel": "更新时间文本",
                 "sparkline": "迷你趋势（按时间升序）",
                 "trend": "涨跌百分比",
                 "precision": "保留小数位数",

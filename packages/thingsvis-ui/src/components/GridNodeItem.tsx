@@ -278,6 +278,10 @@ export const GridNodeItem: React.FC<GridNodeItemProps> = ({
                 }
                 instance.element.style.width = '100%';
                 instance.element.style.height = '100%';
+                if (widgetType === 'basic/circle' || widgetType === 'basic/triangle') {
+                    instance.element.style.maxWidth = '100cqmin';
+                    instance.element.style.maxHeight = '100cqmin';
+                }
                 contentRef.current.appendChild(instance.element);
                 overlayRef.current = instance;
                 // Element is now in the DOM — trigger a post-mount update so that
@@ -352,9 +356,16 @@ export const GridNodeItem: React.FC<GridNodeItemProps> = ({
         nodeState?.schemaRef?.type === 'basic/straight-line' ||
         nodeState?.schemaRef?.type === 'basic/triangle';
     const nodeBaseStyle = (
-        usesIntrinsicShapeStyle ? {} : (nodeState?.schemaRef?.baseStyle ?? {})
+        usesIntrinsicShapeStyle && !isCardModeEnabled(nodeState?.schemaRef?.baseStyle as NodeBaseStyle) ? {} : (nodeState?.schemaRef?.baseStyle ?? {})
     ) as NodeBaseStyle;
-    const isCircle = nodeState?.schemaRef?.type === 'basic/circle';
+    const widgetType = nodeState?.schemaRef?.type;
+    const isCircle = widgetType === 'basic/circle';
+    // Grid cells change aspect ratio at each breakpoint. Keep the symbol
+    // centered inside the cell without moving its resize handles or hit area.
+    const symbolRatio = isCircle || widgetType === 'basic/triangle' ? 1
+        : widgetType === 'industrial/pump' ? 100 / 60
+        : widgetType === 'industrial/motor' || widgetType === 'industrial/flow-meter' ? 2
+        : undefined;
     const isInlineEditableText = interactive && isBasicTextNode(nodeState);
     const isPreviewClickable = !interactive && isBasicNode(nodeState) && hasClickActions(nodeState);
     const liveText = typeof (nodeState?.schemaRef as any)?.props?.text === 'string'
@@ -573,6 +584,7 @@ export const GridNodeItem: React.FC<GridNodeItemProps> = ({
                 data-overlay-node-id={nodeId}
                 data-widget-density={widgetDensity(nodeState?.schemaRef?.baseStyle, renderW, density)}
                 data-widget-type={nodeState?.schemaRef?.type}
+                data-card-index={cardModeEnabled ? (nodeState?.schemaRef?.props as Record<string, unknown>)?.cardIndex as string | undefined : undefined}
                 onMouseDown={handleMouseDown}
                 onClick={handlePreviewClick}
                 onDoubleClick={handleDoubleClick}
@@ -605,7 +617,7 @@ export const GridNodeItem: React.FC<GridNodeItemProps> = ({
                     borderStyle: nodeBaseStyle.border?.width != null
                         ? (nodeBaseStyle.border.style ?? 'solid')
                         : (autoCardStyle ? 'solid' : undefined),
-                    borderRadius: isCircle
+                    borderRadius: isCircle && !cardModeEnabled
                         ? '50%'
                         : nodeBaseStyle.border?.radius != null
                         ? `${outerBorderRadius}px`
@@ -621,8 +633,13 @@ export const GridNodeItem: React.FC<GridNodeItemProps> = ({
                     style={{
                         position: 'absolute',
                         inset: 0,
+                        ...(symbolRatio && !cardModeEnabled ? {
+                            margin: 'auto',
+                            width: Math.min(renderW, renderH * symbolRatio),
+                            height: Math.min(renderH, renderW / symbolRatio),
+                        } : {}),
                         boxSizing: 'border-box',
-                        borderRadius: isCircle
+                        borderRadius: isCircle && !cardModeEnabled
                             ? '50%'
                             : nodeBaseStyle.border?.radius != null
                             ? `${innerClipRadius}px`
@@ -645,6 +662,13 @@ export const GridNodeItem: React.FC<GridNodeItemProps> = ({
                     <div
                         ref={contentRef}
                         style={{
+                            ...(cardModeEnabled && symbolRatio === 1 ? {
+                                containerType: 'size',
+                                display: 'grid',
+                                placeItems: 'center',
+                                gridTemplateColumns: '100%',
+                                gridTemplateRows: '100%',
+                            } : {}),
                             width: '100%',
                             height: cardModeEnabled ? undefined : '100%',
                             flex: cardModeEnabled ? '1 1 auto' : undefined,

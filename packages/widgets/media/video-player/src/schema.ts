@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const PropsSchema = z.object({
+  examplePoster: z.string().optional(),
   src: z.string().default('').describe('props.src'),
   mode: z.string().default('webrtc,mse,hls,mjpeg').describe('props.mode'),
   autoplay: z.boolean().default(true).describe('props.autoplay'),

@@ -18,6 +18,8 @@ export const PropsSchema = z.object({
   // was hydrated from the model field. It is intentionally not an editor control.
   unit: z.string().optional(),
   subtitle: z.string().default('').describe('props.subtitle'),
+  sourceLabel: z.string().optional().describe('props.sourceLabel'),
+  updateLabel: z.string().optional().describe('props.updateLabel'),
   sparkline: z
     .array(z.union([z.number(), z.object({ value: z.number() })]))
     .default([])

@@ -47,9 +47,13 @@ export {
 // ============================================================================
 export { zodTypeToKind, getZodDefault, getZodDescription } from './utils/zod-helpers';
 export {
+  resolveFillTextColor,
   resolveLayeredColor,
   resolveWidgetColors,
   type ResolveLayeredColorOptions,
   type WidgetColors,
 } from './utils/themeContext';
 export { resolveLocaleRecord } from './utils/locale';
+export { statusGlyph, statusKind, tableStatusGlyph, type StatusKind } from './utils/statusGlyph';
+
+export { setExamplePoster } from './example-poster';

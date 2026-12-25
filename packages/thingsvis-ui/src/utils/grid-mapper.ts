@@ -213,6 +213,70 @@ export function getEffectiveCols(
   return activeBreakpoint?.cols ?? settings.cols;
 }
 
+type DisplayItem = Pick<GridPosition, 'x' | 'y' | 'w' | 'h'> & { id: string; pinned: boolean };
+
+/** Reserve authored device slots first. Wider auto-projected tiles can use
+ * free columns in the same row before wrapping to the next available row. */
+export function placeResponsiveItems(items: DisplayItem[], cols: number, automatic: boolean) {
+  const ordered = [...items].sort((a, b) =>
+    (automatic ? Number(b.pinned) - Number(a.pinned) : 0) || a.y - b.y || a.x - b.x,
+  );
+  const placed: DisplayItem[] = [];
+  for (const item of ordered) {
+    let y = item.y;
+    const candidates = [item.x];
+    if (automatic && !item.pinned && cols > 2) {
+      for (let x = 0; x <= cols - item.w; x++) {
+        if (x !== item.x) candidates.push(x);
+      }
+    }
+    while (true) {
+      const occupied = placed.filter(p => y < p.y + p.h && p.y < y + item.h);
+      const x = candidates.find(left => occupied.every(p =>
+        left >= p.x + p.w || left + item.w <= p.x,
+      ));
+      if (x !== undefined) {
+        placed.push({ ...item, x, y });
+        break;
+      }
+      y = Math.min(...occupied.map(p => p.y + p.h));
+    }
+  }
+  return Object.fromEntries(placed.map(item => [item.id, item]));
+}
+
+// Minimum readable widths for automatic reflow only. Explicit device layouts win.
+const readableWidths: Record<string, number> = {
+  'basic/card': 200,
+  'basic/text': 144,
+  'interaction/basic-button': 100,
+  'basic/digital-clock': 168,
+  'basic/list': 180,
+  'basic/table': 320,
+  'basic/paged-table': 320,
+  'chart/echarts-bar': 220,
+  'chart/echarts-line': 260,
+  'chart/echarts-gauge': 180,
+  'chart/echarts-pie': 200,
+  'chart/realtime-history-curve': 320,
+  'interaction/basic-input': 160,
+  'interaction/basic-select': 160,
+  'interaction/basic-switch': 168,
+  'interaction/basic-slider': 180,
+  'interaction/date-range-picker': 320,
+  'interaction/quick-entry-list': 280,
+  'interaction/value-card': 180,
+  'custom/alert-list': 300,
+  'custom/device-status-card': 260,
+  'media/camera-control': 290,
+};
+
+export function readableGridColumns(type: string, columnWidth: number, gap: number): number {
+  const width = readableWidths[type];
+  if (!width || columnWidth <= 0) return 1;
+  return Math.ceil((width + gap) / (columnWidth + gap));
+}
+
 /**
  * Scale an authored grid position into the active responsive column count.
  * Authored coordinates remain untouched; this is only a render-time projection.
@@ -221,6 +285,7 @@ export function scaleGridPositionForResponsive(
   raw: Pick<GridPosition, 'x' | 'y' | 'w' | 'h' | 'layouts'>,
   effectiveCols: number,
   maxCols: number,
+  minColumns = 1,
 ): { x: number; y: number; w: number; h: number } {
   if (effectiveCols === maxCols) return raw;
   // Project authored edges without rounding widths independently. For example,
@@ -239,7 +304,7 @@ export function scaleGridPositionForResponsive(
     return { x: 0, y: raw.y, w: Math.max(1, effectiveCols), h: raw.h };
   }
 
-  const scaledW = Math.max(1, Math.round((raw.w * effectiveCols) / maxCols));
+  const scaledW = Math.min(effectiveCols, Math.max(1, minColumns, Math.round((raw.w * effectiveCols) / maxCols)));
   const scaledX = Math.min(
     Math.floor((raw.x * effectiveCols) / maxCols),
     effectiveCols - scaledW,

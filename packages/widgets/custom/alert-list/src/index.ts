@@ -1,3 +1,4 @@
+import { statusGlyph } from '@thingsvis/widget-sdk';
 import { defineWidget, resolveWidgetColors, type WidgetColors } from "@thingsvis/widget-sdk";
 import { controls } from "./controls";
 import { metadata } from "./metadata";
@@ -75,7 +76,7 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors, lo
   const standard = !!element.closest('[data-widget-density]');
   const rowBg = standard ? 'transparent' : withAlpha(colors.fg, 0.025);
   const rowBorder = withAlpha(colors.fg, 0.06);
-  const compactPadding = standard ? "10px 0" : "12px 14px";
+  const compactPadding = standard ? "6px 0" : "12px 14px";
   const compactGap = standard ? 0 : 8;
   const radius = standard ? 0 : 6;
 
@@ -154,6 +155,8 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors, lo
     const item = rawItem as Record<string, unknown>;
     const accent = getLevelColor(item.level, colors);
     const isCritical = String(item.level ?? "").toLowerCase() === "critical";
+    const glyph = statusGlyph(isCritical ? 'critical' : item.level === 'warning' ? 'warning'
+      : item.level === 'success' ? 'online' : 'info', 20);
     const pulseStyle = standard ? "" : isCritical
       ? `--pulse-ring:${withAlpha(accent, 0.14)};animation:tv-alert-pulse 2s ease-in-out infinite;`
       : `box-shadow:0 0 0 6px ${withAlpha(accent, 0.14)};`;
@@ -167,10 +170,11 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors, lo
     ` : "";
     const detail = props.showDetail && item.detail ? `
       <div style="
-        margin-top:6px;
+        margin-top:var(--w-label-gap,6px);
+        ${standard ? 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;' : ''}
         color:${detailColor};
         font-size:${props.detailFontSize}px;
-        line-height:1.45;
+        line-height:var(--w-caption-line,1.45);
         word-break:break-all;
       ">${escapeHtml(item.detail)}</div>
     ` : "";
@@ -178,41 +182,41 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors, lo
     return `
       <div class="tv-alert-list-item" style="
         display:flex;
-        gap:12px;
+        gap:var(--w-inline-gap,12px);
         padding:${compactPadding};
         border-radius:${radius}px;
         background:${rowBg};
         ${standard ? 'min-height:var(--w-list-height);box-sizing:border-box;border-bottom:1px solid var(--w-border);' : `border:1px solid ${rowBorder};`}
         flex:0 0 auto;
       ">
-        <div style="
+        ${standard ? `<div style="flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:var(--w-control-radius);background:${withAlpha(accent,0.10)}">${glyph}</div>` : `<div style="
           flex:0 0 auto;
-          width:10px;
+          width:var(--w-status-size,10px);
           padding-top:5px;
         ">
           <span style="
             display:block;
-            width:10px;
-            height:10px;
+            width:var(--w-status-size,10px);
+            height:var(--w-status-size,10px);
             border-radius:999px;
             background:${accent};
             ${pulseStyle}
           "></span>
-        </div>
+        </div>`}
         <div style="min-width:0;flex:1 1 auto;">
           <div style="
             display:flex;
             align-items:flex-start;
             justify-content:space-between;
-            gap:12px;
+            gap:var(--w-inline-gap,12px);
           ">
-            <div style="
+            <div title="${escapeHtml(item.title)}" style="
               min-width:0;
               color:${titleColor};
               font-size:${props.titleFontSize}px;
               font-weight:600;
-              line-height:1.4;
-              word-break:break-all;
+              line-height:var(--w-body-line,1.4);
+              white-space:var(--w-list-label-wrap,normal);overflow:hidden;text-overflow:ellipsis;
             ">${escapeHtml(item.title)}</div>
             ${time}
           </div>

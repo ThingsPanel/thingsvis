@@ -1,3 +1,4 @@
+import { setExamplePoster } from '@thingsvis/widget-sdk';
 import { defineWidget, resolveLocaleRecord, type WidgetOverlayContext } from '@thingsvis/widget-sdk';
 import { controls } from './controls';
 import en from './locales/en.json';
@@ -80,21 +81,22 @@ export const Main = defineWidget({
     content.appendChild(iframe);
 
     const placeholder = document.createElement('div');
-    placeholder.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;text-align:center;background:#fff;color:#64748b;';
+    placeholder.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;text-align:center;background:var(--w-surface,#fff);color:var(--w-text-secondary,#64748b);';
     const stateCard = document.createElement('div');
     stateCard.style.cssText = 'display:flex;max-width:320px;flex-direction:column;align-items:center;gap:4px;';
     const stateIcon = document.createElement('div');
-    stateIcon.style.cssText = 'display:flex;width:32px;height:32px;align-items:center;justify-content:center;margin-bottom:4px;color:#94a3b8;';
+    stateIcon.style.cssText = 'display:flex;width:32px;height:32px;align-items:center;justify-content:center;margin-bottom:4px;color:var(--w-text-muted,#94a3b8);';
     stateIcon.appendChild(createIcon(ICONS.webpage, 28));
     const stateTitle = document.createElement('div');
-    stateTitle.style.cssText = 'font-size:14px;line-height:22px;font-weight:600;color:#334155;';
+    stateTitle.style.cssText = 'font-size:14px;line-height:22px;font-weight:600;color:var(--w-text-primary,#334155);';
     const stateDescription = document.createElement('div');
-    stateDescription.style.cssText = 'font-size:12px;line-height:20px;color:#64748b;';
+    stateDescription.style.cssText = 'font-size:12px;line-height:20px;color:var(--w-text-secondary,#64748b);';
     const stateActions = document.createElement('div');
     stateActions.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;';
     stateCard.append(stateIcon, stateTitle, stateDescription, stateActions);
     placeholder.appendChild(stateCard);
     content.appendChild(placeholder);
+    setExamplePoster(placeholder, currentProps.src ? undefined : currentProps.examplePoster, {heading:currentProps.exampleHeading,text:currentProps.exampleText});
 
     const messages = () => (resolveLocaleRecord(localeCatalog, currentLocale) as RuntimeMessages).runtime;
     const clearLoadTimer = () => {
@@ -109,7 +111,7 @@ export const Main = defineWidget({
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
-      button.style.cssText = `height:32px;padding:0 12px;border-radius:6px;border:1px solid ${primary ? '#2563eb' : '#dbe2ea'};background:${primary ? '#2563eb' : '#fff'};color:${primary ? '#fff' : '#334155'};font:500 13px/1 inherit;cursor:pointer;`;
+      button.style.cssText = `height:32px;padding:0 12px;border-radius:6px;border:1px solid ${primary ? 'var(--w-primary,#5b5bd6)' : '#dbe2ea'};background:${primary ? 'var(--w-primary,#5b5bd6)' : 'var(--w-surface,#fff)'};color:${primary ? '#fff' : 'var(--w-text-primary,#334155)'};font:500 13px/1 inherit;cursor:pointer;`;
       button.addEventListener('click', action);
       return button;
     };
@@ -155,7 +157,7 @@ export const Main = defineWidget({
       button.appendChild(createIcon(icon));
       button.addEventListener('mouseenter', () => { button.style.background = 'rgba(0,0,0,.04)'; button.style.color = '#172033'; });
       button.addEventListener('mouseleave', () => { button.style.background = 'transparent'; button.style.color = '#64748b'; });
-      button.addEventListener('focus', () => { button.style.outline = '2px solid #2563eb'; button.style.outlineOffset = '2px'; });
+      button.addEventListener('focus', () => { button.style.outline = '2px solid var(--w-primary,#5b5bd6)'; button.style.outlineOffset = '2px'; });
       button.addEventListener('blur', () => { button.style.outline = 'none'; });
       button.addEventListener('click', action);
       return button;
@@ -190,8 +192,17 @@ export const Main = defineWidget({
       applySecurity();
     };
 
-    const handleLoad = () => { clearLoadTimer(); updatePlaceholder('ready'); };
-    const handleError = () => { clearLoadTimer(); updatePlaceholder('error'); };
+    // The browser fires load for about:blank on mount and when src is cleared.
+    const handleLoad = () => {
+      if (!currentSrc) return;
+      clearLoadTimer();
+      updatePlaceholder('ready');
+    };
+    const handleError = () => {
+      if (!currentSrc) return;
+      clearLoadTimer();
+      updatePlaceholder('error');
+    };
     iframe.addEventListener('load', handleLoad);
     iframe.addEventListener('error', handleError);
     updateChrome();
@@ -202,6 +213,7 @@ export const Main = defineWidget({
         const sourceChanged = nextProps.src !== currentProps.src;
         const timeoutChanged = nextProps.loadTimeout !== currentProps.loadTimeout;
         currentProps = nextProps;
+        setExamplePoster(placeholder, currentProps.src ? undefined : currentProps.examplePoster, {heading:currentProps.exampleHeading,text:currentProps.exampleText});
         currentMode = nextCtx.mode;
         currentLocale = nextCtx.locale;
         updateChrome();

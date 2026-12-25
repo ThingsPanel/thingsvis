@@ -71,7 +71,7 @@ export default function PreviewPage() {
   const [isFullscreen, setIsFullscreen] = useState(previewSession.isFullscreen());
   const [scaleMode, setScaleMode] = useState<PreviewScaleMode>('fit-min');
   const [previewAlignY, setPreviewAlignY] = useState<PreviewAlignY>('center');
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
 
   // Observe kernel state so we can decide whether to auto-load from storage.
@@ -348,6 +348,18 @@ export default function PreviewPage() {
         onToggleFullscreen={handleToggleFullscreen}
         onScaleModeChange={setScaleMode}
       />
+
+      {canvasMode === 'fixed' && (scaleMode === 'fit-min' || scaleMode === 'original') && (
+        <button
+          type="button"
+          className="absolute bottom-3 right-3 z-40 min-h-11 rounded-md border border-border bg-background px-3 text-sm text-foreground shadow-sm lg:hidden"
+          onClick={() => setScaleMode(scaleMode === 'original' ? 'fit-min' : 'original')}
+        >
+          {scaleMode === 'original'
+            ? t('preview.scaleMode.fitMin', { ns: 'pages' })
+            : t('preview.scaleMode.original', { ns: 'pages' })}
+        </button>
+      )}
 
       {/* Errors / loading */}
       {error ? (

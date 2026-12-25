@@ -1,3 +1,4 @@
+import { tableStatusGlyph } from '@thingsvis/widget-sdk';
 import { metadata } from './metadata';
 import { PropsSchema, type Props } from './schema';
 import { controls } from './controls';
@@ -72,6 +73,16 @@ function canRequestHost(): boolean {
 }
 
 function requestPagedDevices(props: Props, state: PagedTableState, reqId: string) {
+  if (props.demoRows && (!props.groupId || props.groupId === '__all__') &&
+      !props.keyword?.trim() && !props.deviceConfigId) {
+    const start = (state.currentPage - 1) * props.pageSize;
+    state.activeReqId = reqId;
+    state.loading = false;
+    state.error = '';
+    state.total = props.demoRows.length;
+    state.rows = props.demoRows.slice(start, start + props.pageSize);
+    return;
+  }
   if (!canRequestHost()) {
     state.loading = false;
     state.error = '需在平台看板中预览';
@@ -179,14 +190,14 @@ function renderPagedTable(
   if (showHeader && columns?.length) {
     html += '<thead><tr>';
     columns.forEach((col: { key?: string; title?: string; align?: string }) => {
-      html += `<th style="text-align:${col.align || 'left'};box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;font-weight:${headerWeight};font-size:${headerFontSize}px;color:${finalHeaderColor};background:${finalHeaderBgColor};border-bottom:${showBorder ? `1px solid ${borderColor}` : 'none'};white-space:nowrap;">${escapeHtml(col.title || col.key)}</th>`;
+      html += `<th style="text-align:${col.align || 'left'};box-sizing:border-box;height:var(--w-header-height,auto);line-height:var(--w-caption-line,normal);padding:var(--w-cell-block,${cellPadding}px) var(--w-cell-end,${cellPadding}px) var(--w-cell-block,${cellPadding}px) var(--w-cell-start,${cellPadding}px);font-weight:${headerWeight};font-size:${headerFontSize}px;color:${finalHeaderColor};background:${finalHeaderBgColor};border-bottom:${showBorder ? `1px solid ${borderColor}` : 'none'};white-space:nowrap;">${escapeHtml(col.title || col.key)}</th>`;
     });
     html += '</tr></thead>';
   }
 
   html += '<tbody>';
   if (state.error) {
-    html += `<tr><td colspan="${columns?.length || 1}" style="box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;text-align:center;color:${textSecondary};font-style:italic;">${escapeHtml(state.error)}</td></tr>`;
+    html += `<tr><td colspan="${columns?.length || 1}" style="box-sizing:border-box;height:var(--w-row-height,auto);line-height:var(--w-body-line,normal);padding:var(--w-cell-block,${cellPadding}px) var(--w-cell-end,${cellPadding}px) var(--w-cell-block,${cellPadding}px) var(--w-cell-start,${cellPadding}px);text-align:center;color:${textSecondary};font-style:normal;">${escapeHtml(state.error)}</td></tr>`;
   } else if (state.rows.length && columns?.length) {
     state.rows.forEach((row, index) => {
       const isStripe = showStripe && index % 2 === 1;
@@ -194,27 +205,51 @@ function renderPagedTable(
       html += `<tr style="background:${defaultBg};" onmouseover="this.style.background='${rowHoverBg}'" onmouseout="this.style.background='${defaultBg}'">`;
       columns.forEach((col: { key?: string; align?: string }) => {
         const value = resolveCellValue(row, String(col.key || ''));
-        html += `<td style="text-align:${col.align || 'left'};box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;color:${finalBodyColor};font-weight:${bodyWeight};font-size:${bodyFontSize}px;border-bottom:${showBorder ? `1px solid ${borderColor}` : 'none'};white-space:nowrap;">${escapeHtml(value)}</td>`;
+        html += `<td style="text-align:${col.align || 'left'};box-sizing:border-box;height:var(--w-row-height,auto);line-height:var(--w-body-line,normal);padding:var(--w-cell-block,${cellPadding}px) var(--w-cell-end,${cellPadding}px) var(--w-cell-block,${cellPadding}px) var(--w-cell-start,${cellPadding}px);color:${finalBodyColor};font-weight:${bodyWeight};font-size:${bodyFontSize}px;border-bottom:${showBorder ? `1px solid ${borderColor}` : 'none'};white-space:nowrap;">${element.closest('[data-widget-density]') ? tableStatusGlyph(String(col.key), value) : ''}${escapeHtml(value)}</td>`;
       });
       html += '</tr>';
     });
   } else if (!state.loading) {
-    html += `<tr><td colspan="${columns?.length || 1}" style="box-sizing:border-box;height:var(--w-row-height,auto);padding:${cellPadding}px;text-align:center;color:${textSecondary};font-style:italic;">暂无数据</td></tr>`;
+    html += `<tr><td colspan="${columns?.length || 1}" style="box-sizing:border-box;height:var(--w-row-height,auto);line-height:var(--w-body-line,normal);padding:var(--w-cell-block,${cellPadding}px) var(--w-cell-end,${cellPadding}px) var(--w-cell-block,${cellPadding}px) var(--w-cell-start,${cellPadding}px);text-align:center;color:${textSecondary};font-style:normal;">暂无数据</td></tr>`;
   }
   html += '</tbody></table></div>';
 
   const prevDisabled = state.currentPage <= 1 || state.loading;
   const nextDisabled = state.currentPage >= totalPages || state.loading;
-  html += `<div data-tv-pager style="flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px 0;font-size:12px;color:${textSecondary};">
+  html += `<div data-tv-pager style="flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0 0;font-size:var(--w-caption-size,12px);color:${textSecondary};">
     <span>共 ${state.total} 条 · 第 ${state.currentPage}/${totalPages} 页</span>
-    <div style="display:flex;gap:6px;">
-      <button type="button" data-tv-page="prev" ${prevDisabled ? 'disabled' : ''} style="padding:4px 10px;border:1px solid ${borderColor};background:transparent;color:${textPrimary};border-radius:4px;cursor:${prevDisabled ? 'not-allowed' : 'pointer'};opacity:${prevDisabled ? 0.5 : 1};">上一页</button>
-      <button type="button" data-tv-page="next" ${nextDisabled ? 'disabled' : ''} style="padding:4px 10px;border:1px solid ${borderColor};background:transparent;color:${textPrimary};border-radius:4px;cursor:${nextDisabled ? 'not-allowed' : 'pointer'};opacity:${nextDisabled ? 0.5 : 1};">下一页</button>
+    <div style="display:flex;gap:var(--w-inline-gap,6px);flex:none;">
+      <button type="button" data-tv-page="prev" ${prevDisabled ? 'disabled' : ''} style="min-height:var(--w-control-height,28px);padding:0 var(--w-control-inset,10px);white-space:nowrap;border:1px solid ${borderColor};background:transparent;color:${textPrimary};border-radius:4px;cursor:${prevDisabled ? 'not-allowed' : 'pointer'};opacity:${prevDisabled ? 0.5 : 1};">上一页</button>
+      <button type="button" data-tv-page="next" ${nextDisabled ? 'disabled' : ''} style="min-height:var(--w-control-height,28px);padding:0 var(--w-control-inset,10px);white-space:nowrap;border:1px solid ${borderColor};background:transparent;color:${textPrimary};border-radius:4px;cursor:${nextDisabled ? 'not-allowed' : 'pointer'};opacity:${nextDisabled ? 0.5 : 1};">下一页</button>
     </div>
   </div>`;
 
   element.innerHTML = html;
 
+  if (props.demoRows && totalPages > 1 && totalPages <= 5) {
+    const pager=element.querySelector<HTMLElement>('[data-tv-pager]')!;
+    pager.style.justifyContent='flex-end';
+    pager.style.gap='4px';
+    pager.replaceChildren();
+    const total=document.createElement('span');
+    total.textContent='共 '+state.total+' 台';
+    pager.append(total);
+    for(let i=0;i<=totalPages+1;i++){
+      const button=document.createElement('button');
+      const step=i===0 || i===totalPages+1;
+      button.textContent=i===0?'‹':i===totalPages+1?'›':String(i);
+      const page=i===0?state.currentPage-1:i>totalPages?state.currentPage+1:i;
+      const current=!step && i===state.currentPage;
+      button.type='button';
+      button.disabled=state.loading || page<1 || page>totalPages;
+      if(current) button.setAttribute('aria-current','page');
+      button.setAttribute('aria-label',step?(i===0?'上一页':'下一页'):'第 '+i+' 页');
+      button.style.cssText='border:0;cursor:pointer;height:24px;width:24px;border-radius:3px;padding:0;color:'+(current?'var(--w-primary)':textSecondary)+';background:'+(current?'color-mix(in srgb,var(--w-primary) 10%,transparent)':'transparent');
+      button.onclick=()=>onPageChange(page);
+      pager.append(button);
+    }
+    return;
+  }
   const prevBtn = element.querySelector<HTMLButtonElement>('button[data-tv-page="prev"]');
   const nextBtn = element.querySelector<HTMLButtonElement>('button[data-tv-page="next"]');
   prevBtn?.addEventListener('click', () => {

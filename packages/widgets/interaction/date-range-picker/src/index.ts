@@ -123,6 +123,7 @@ function renderDatePicker(
   const messages = getRuntimeMessages(locale);
   const textPrimary = props.textColor || colors.fg;
   const textSecondary = withAlpha(textPrimary, 0.7);
+  const compact = props.compactTrigger || element.clientWidth > 0 && element.clientWidth < 370;
   const standard = !!element.closest('[data-widget-density]');
   const borderColor = standard ? 'var(--w-control-border)' : withAlpha(textPrimary, 0.15);
   const borderFocusColor = props.accentColor || colors.primary;
@@ -151,7 +152,7 @@ function renderDatePicker(
       color: ${textSecondary};
       margin-bottom: 4px;
       flex-shrink: 0;
-    ">${props.label}</div>
+    " data-picker-label></div>
   ` : '';
   
   const presetsHtml = props.showPresets ? PRESETS.map((preset) => `
@@ -164,10 +165,11 @@ function renderDatePicker(
         border: 1px solid ${withAlpha(accentColor, 0.3)};
         border-radius: 4px;
         background: transparent;
-        padding: 4px 8px;
+        padding: 4px ${compact ? 3 : 8}px;
         cursor: pointer;
+        min-height: var(--w-control-height, 28px);
         transition: all 0.2s;
-        flex: 1 1 auto;
+        flex: 1 0 auto;
         text-align: center;
         white-space: nowrap;
       "
@@ -250,8 +252,9 @@ function renderDatePicker(
       ${props.showPresets ? `
         <div style="
           display: flex;
-          gap: var(--w-inline-gap, 6px);
-          flex-wrap: wrap;
+          gap: ${compact ? '4px' : 'var(--w-inline-gap, 6px)'};
+          flex-wrap: nowrap;
+          overflow-x: auto;
           flex-shrink: 0;
           flex: 0 0 auto;
         ">
@@ -261,6 +264,8 @@ function renderDatePicker(
     </div>
   `;
   
+  const label = element.querySelector('[data-picker-label]');
+  if (label) label.textContent = props.label;
   const startInput = element.querySelector('#start-input') as HTMLInputElement;
   const endInput = element.querySelector('#end-input') as HTMLInputElement;
   
@@ -278,9 +283,58 @@ function renderDatePicker(
   if (startInput) bindInputFocus(startInput);
   if (endInput) bindInputFocus(endInput);
   
+  let updateSummary: (() => void) | undefined;
+  let dialog: HTMLDialogElement | undefined;
+  if (props.compactTrigger) {
+    const en = locale?.startsWith('en');
+    const panel = element.firstElementChild as HTMLElement;
+    const title = props.label || (en ? 'Time range' : '时间范围');
+    element.style.justifyContent = 'center';
+    dialog = document.createElement('dialog');
+    dialog.style.cssText = 'margin:auto;width:min(460px,calc(100vw - 24px));max-height:90dvh;padding:16px;border:1px solid var(--w-surface-border,#ddd);border-radius:6px;background:var(--w-surface,#fff);color:var(--w-text-primary,#1c2024)';
+    dialog.setAttribute('aria-label', title);
+    panel.style.height = 'auto';
+    const inputs = startInput.parentElement!;
+    inputs.style.flex = 'none';
+    inputs.style.flexWrap = 'wrap';
+    inputs.querySelector('span')?.remove();
+    for (const field of [startInput, endInput]) {
+      field.style.flex = '1 0 186px';
+      field.style.height = 'var(--w-control-height,36px)';
+      field.setAttribute('aria-label', field === startInput ? en ? 'Start' : '开始时间' : en ? 'End' : '结束时间');
+    }
+    const presets = panel.querySelector('.preset-btn')?.parentElement;
+    if (presets) presets.style.flexWrap = 'wrap';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = en ? 'Done' : '完成';
+    close.style.cssText = 'cursor:pointer;display:block;margin:12px 0 0 auto;padding:0 18px;border:0;border-radius:4px;color:white;height:var(--w-control-height,36px)';
+    close.style.backgroundColor = accentColor;
+    close.onclick = () => dialog?.close();
+    dialog.append(panel, close);
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.dataset.rangeTrigger = '';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.style.cssText = 'display:flex;align-items:center;gap:8px;padding:0 12px;width:100%;height:var(--w-control-height,36px);cursor:pointer;border-radius:4px;border:1px solid var(--w-control-border,#ccc);background:var(--w-surface,white);font:inherit';
+    trigger.style.color = textPrimary;
+    trigger.style.fontSize = props.fontSize + 'px';
+    trigger.innerHTML = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"><rect x="2" y="4" width="16" height="14" rx="2"/><path d="M6 2v4M14 2v4M2 9h16"/></svg><span style="flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor"/></svg>';
+    const summary = trigger.querySelector('span')!;
+    updateSummary = () => {
+      const dates = [startInput.value, endInput.value].filter(Boolean);
+      summary.textContent = dates.map(d => d.slice(0,10)).join(en ? ' – ' : ' 至 ') || title;
+      trigger.title = dates.join(' – ').replace(/T/g, ' ') || title;
+    };
+    updateSummary();
+    trigger.onclick = () => dialog?.showModal();
+    element.append(trigger, dialog);
+  }
+
   const emitChange = () => {
     const startVal = startInput?.value ? new Date(startInput.value).toISOString() : '';
     const endVal = endInput?.value ? new Date(endInput.value).toISOString() : '';
+    updateSummary?.();
     emit?.('change', { startTime: startVal, endTime: endVal });
   };
   
@@ -308,6 +362,7 @@ function renderDatePicker(
         startInput.value = toLocalInputValue(start.toISOString());
         endInput.value = toLocalInputValue(end.toISOString());
         emitChange();
+        dialog?.close();
       }
     });
   });
@@ -335,6 +390,7 @@ export const Main = defineWidget({
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(() => {
+        if (currentProps.compactTrigger) return;
         colors = resolveWidgetColors(element);
         renderDatePicker(element, currentProps, colors, ctx.locale, ctx.emit);
       });

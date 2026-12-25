@@ -1,3 +1,16 @@
+/** Choose the more legible foreground for an opaque theme fill. */
+export function resolveFillTextColor(fill: string, fallback = '#ffffff'): string {
+    const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(fill.trim());
+    if (!match) return fallback;
+    const value = match[1]!;
+    const hex = value.length === 3 ? value.replace(/./g, (c) => c + c) : value;
+    const luminance = [0.2126, 0.7152, 0.0722].reduce((sum, weight, index) => {
+        const channel = parseInt(hex.slice(index * 2, index * 2 + 2), 16) / 255;
+        return sum + weight * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+    }, 0);
+    return luminance > 0.2 ? '#101828' : '#ffffff';
+}
+
 /** Resolved color tokens from CSS custom properties */
 export type WidgetColors = {
     bg: string;

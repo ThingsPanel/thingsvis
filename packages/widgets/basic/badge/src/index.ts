@@ -1,3 +1,4 @@
+import { statusGlyph, statusKind } from '@thingsvis/widget-sdk';
 import { defineWidget } from '@thingsvis/widget-sdk';
 import { PropsSchema, type Props } from './schema';
 import { metadata } from './metadata';
@@ -32,11 +33,14 @@ function renderBadge(element: HTMLElement, props: Props): void {
     ? { bg: 'transparent', text: 'var(--w-text-primary)', border: 'var(--w-border)' }
     : toneMap[props.tone];
   shell.textContent = props.text;
+  shell.style.flexWrap = '';
+  shell.style.alignContent = '';
+  shell.style.gap = '';
   if (standard) {
-    const token = { default: 'offline', success: 'online', warning: 'warning', danger: 'critical', info: 'info' }[props.tone];
-    const mark = document.createElement('span');
-    mark.style.cssText = 'width:7px;height:7px;flex:none;border-radius:50%;margin-right:6px;background:var(--w-status-' + token + ')';
-    shell.prepend(mark);
+    const token = ({ default: 'offline', success: 'online', warning: 'warning', danger: 'critical', info: 'info' } as const)[props.tone];
+    const kind = props.tone === 'default' ? statusKind(props.text) ?? 'unknown' : token;
+    shell.insertAdjacentHTML('afterbegin', statusGlyph(kind));
+    shell.style.gap = 'var(--w-label-gap,4px)';
   }
   shell.style.width = '100%';
   shell.style.height = '100%';
@@ -45,7 +49,8 @@ function renderBadge(element: HTMLElement, props: Props): void {
   shell.style.alignItems = 'center';
   shell.style.justifyContent = 'center';
   shell.style.padding = `0 ${props.paddingX}px`;
-  shell.style.borderRadius = resolveRadius(props.shape);
+  shell.style.borderRadius = standard && props.shape === 'rounded'
+    ? 'var(--w-tag-radius, 2px)' : resolveRadius(props.shape);
   shell.style.border = `${props.borderWidth}px solid ${resolveColor(props.borderColor, tone.border)}`;
   shell.style.background = resolveColor(props.backgroundColor, tone.bg);
   shell.style.color = resolveColor(props.textColor, tone.text);
@@ -55,6 +60,21 @@ function renderBadge(element: HTMLElement, props: Props): void {
   shell.style.whiteSpace = 'nowrap';
   shell.style.overflow = 'hidden';
   shell.style.textOverflow = 'ellipsis';
+  if (props.showAllStates && props.text === '在线') {
+    shell.replaceChildren();
+    shell.style.flexWrap = 'wrap';
+    shell.style.alignContent = 'space-evenly';
+    shell.style.padding = '0';
+    shell.style.gap = '0';
+    shell.style.fontWeight = '400';
+    for (const label of ['在线', '离线', '维护', '告警', '严重', '无数据']) {
+      const item = document.createElement('span');
+      item.style.cssText = 'width:50%;display:flex;align-items:center;justify-content:center;gap:5px';
+      item.innerHTML = statusGlyph(statusKind(label) ?? 'unknown');
+      item.append(label);
+      shell.append(item);
+    }
+  }
 }
 
 export const Main = defineWidget({

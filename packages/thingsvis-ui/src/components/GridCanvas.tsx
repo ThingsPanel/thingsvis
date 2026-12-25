@@ -7,13 +7,15 @@ import React, {
 } from 'react';
 import { useSyncExternalStore } from 'react';
 import type { KernelStore, KernelState, NodeState } from '@thingsvis/kernel';
-import type { GridSettings, WidgetMainModule, WidgetOverlayContext } from '@thingsvis/schema';
+import type { GridPosition, GridSettings, WidgetMainModule, WidgetOverlayContext } from '@thingsvis/schema';
 import { validateCanvasTheme } from '@thingsvis/schema';
 import type { ActionRuntime } from '../engine/executeActions';
 import { useGridLayout } from '../hooks/useGridLayout';
 import {
     clientPointToGrid,
     gridToPixel,
+    placeResponsiveItems,
+    readableGridColumns,
     scaleGridPositionForResponsive,
 } from '../utils/grid-mapper';
 import { resolveCanvasBackgroundStyle } from '../utils/canvasBackgroundStyle';
@@ -282,8 +284,11 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
     const [canvasDimensions, setCanvasDimensions] = useState({ width: 0, height: 0 });
 
     useEffect(() => {
-        const el = scrollContainerRef.current;
-        if (!el) return;
+        const root = scrollContainerRef.current;
+        if (!root) return;
+        // Auto-height previews grow with the grid. Measuring that height as the
+        // viewport would keep the tallest previous breakpoint forever.
+        const el = fullWidth && !contentSized ? root.parentElement ?? root : root;
         const observer = new ResizeObserver((entries) => {
             const r = entries[0]?.contentRect;
             if (r) setCanvasDimensions({ width: r.width, height: r.height });
@@ -292,7 +297,7 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
         const r = el.getBoundingClientRect();
         setCanvasDimensions({ width: r.width, height: r.height });
         return () => observer.disconnect();
-    }, []);
+    }, [fullWidth, contentSized]);
 
     const centeredPosition = useMemo(() => {
         if (fullWidth) return { x: 0, y: 0 };
@@ -470,34 +475,18 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
     const compactedDisplayMap = useMemo(() => {
         if (effectiveCols === maxCols || nodes.length === 0) return null;
 
-        const scaledItems = nodes.map((node) => {
-            const gridRaw = (node.schemaRef as Record<string, unknown>).grid as
-                { x: number; y: number; w: number; h: number };
-            const s = scaleGridPositionForResponsive(gridRaw, effectiveCols, maxCols);
-            return { id: node.id, x: s.x, y: s.y, w: s.w, h: s.h };
+        const automatic = fullWidth && !interactive;
+        const items = nodes.map((node) => {
+            const raw = (node.schemaRef as Record<string, unknown>).grid as GridPosition;
+            const minColumns = automatic
+                ? readableGridColumns(node.schemaRef.type, colWidth, effectiveSettings.gap)
+                : 1;
+            const projected = scaleGridPositionForResponsive(raw, effectiveCols, maxCols, minColumns);
+            const layout = effectiveCols <= 2 ? raw.layouts?.mobile : raw.layouts?.tablet;
+            return { ...projected, id: node.id, pinned: Boolean(layout) };
         });
-
-        const orderedItems = [...scaledItems].sort((a, b) => a.y - b.y || a.x - b.x);
-        const compactedItems: typeof scaledItems = [];
-
-        for (const item of orderedItems) {
-            let y = item.y;
-            while (
-                compactedItems.some(
-                    (placed) =>
-                        item.x < placed.x + placed.w &&
-                        placed.x < item.x + item.w &&
-                        y < placed.y + placed.h &&
-                        placed.y < y + item.h,
-                )
-            ) {
-                y++;
-            }
-            compactedItems.push({ ...item, y });
-        }
-
-        return Object.fromEntries(compactedItems.map((item) => [item.id, item]));
-    }, [effectiveCols, maxCols, nodes]);
+        return placeResponsiveItems(items, effectiveCols, automatic);
+    }, [effectiveCols, maxCols, nodes, fullWidth, interactive, colWidth, effectiveSettings.gap]);
 
     /** Total canvas rows after responsive reflow (used for canvasMinH). */
     const responsiveTotalRows = useMemo(() => {

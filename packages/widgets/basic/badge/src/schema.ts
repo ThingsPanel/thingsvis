@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const PropsSchema = z.object({
+  showAllStates: z.boolean().optional(),
   text: z.string().default('在线').describe('Text'),
   tone: z.enum(['default', 'success', 'warning', 'danger', 'info']).default('success').describe('Tone'),
   shape: z.enum(['pill', 'rounded', 'square']).default('pill').describe('Shape'),

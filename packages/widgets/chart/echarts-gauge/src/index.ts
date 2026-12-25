@@ -132,7 +132,7 @@ function pm25ToAqi(concentration: number): number {
   return 500;
 }
 
-export function buildOption(props: Props, colors: WidgetColors, scale: number = 1): echarts.EChartsOption {
+export function buildOption(props: Props, colors: WidgetColors, scale: number = 1, minDimension = 300, standard = false): echarts.EChartsOption {
   const {
     data, primaryColor, axisLabelColor, tickColor, detailColor, min, max, unit, precision,
     startAngle, endAngle, splitNumber, showProgress, showPointer, showAxisTicks,
@@ -152,7 +152,7 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
     colorMode === 'single';
   const accentColor = resolveLayeredColor({
     instance: primaryColor,
-    theme: ring ? colors.primary : colors.series[0] ?? colors.primary,
+    theme: ring || standard ? colors.primary : colors.series[0] ?? colors.primary,
     fallback: LEGACY_DEFAULT_PRIMARY,
     inheritValues: [LEGACY_DEFAULT_PRIMARY],
   });
@@ -209,6 +209,7 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
   const thresholdColors = buildThresholdColors(effectiveThresholds, rangeMin, rangeMax, axisLineColor);
   const activeThreshold = hasData ? resolveThreshold(val, effectiveThresholds, rangeMin, rangeMax) : null;
   const currentColor = colorMode !== 'single' && activeThreshold ? activeThreshold.color : accentColor;
+  const compact = !ring && minDimension < 180;
   const progressWidth = Math.round((ring ? 18 : 12) * scale);
   const detailFormatter = (value: number) => {
     const formatted = precision === null ? String(value) : value.toFixed(precision);
@@ -240,7 +241,7 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
           {
             type: 'gauge',
             center: ['50%', ring ? '50%' : '54%'],
-            radius: ring ? '78%' : '76%',
+            radius: ring ? '78%' : compact ? '86%' : '76%',
             startAngle,
             endAngle,
             min: rangeMin,
@@ -257,7 +258,7 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
               width: progressWidth,
               roundCap: ring && val > rangeMin && val < rangeMax,
               itemStyle: {
-                color: ring ? accentColor : new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                color: ring || (standard && colorMode === 'single') ? accentColor : new echarts.graphic.LinearGradient(0, 0, 1, 0, [
                   { offset: 0, color: currentColor },
                   { offset: 1, color: colorMode !== 'single' && activeThreshold ? activeThreshold.color : accentTailColor },
                 ]),
@@ -274,7 +275,7 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
               },
             },
             axisTick: {
-              show: showAxisTicks,
+              show: showAxisTicks && !compact,
               distance: Math.round(-15 * scale),
               lineStyle: {
                 color: resolvedTickColor,
@@ -282,7 +283,7 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
               },
             },
             splitLine: {
-              show: showSplitLines,
+              show: showSplitLines && !compact,
               distance: Math.round(-15 * scale),
               length: Math.round(10 * scale),
               lineStyle: {
@@ -291,8 +292,8 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
               },
             },
             axisLabel: {
-              show: showAxisLabels,
-              distance: Math.round(-30 * scale),
+              show: showAxisLabels && !compact,
+              distance: standard ? 14 : Math.round(-30 * scale),
               color: resolvedAxisLabelColor,
               fontSize: gaugeAxisFontSize,
               formatter: (value: number) => String(value),
@@ -300,18 +301,18 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
             anchor: {
               show: showPointer,
               showAbove: true,
-              size: Math.round(14 * scale),
+              size: Math.round((standard ? 8 : 14) * scale),
               itemStyle: {
                 borderWidth: Math.round(3 * scale),
                 borderColor: currentColor,
-                color: '#fff',
-                shadowBlur: 10,
+                color: standard ? currentColor : '#fff',
+                shadowBlur: standard ? 0 : 10,
                 shadowColor: 'rgba(0,0,0,0.2)',
               },
             },
             title: {
-              show: true,
-              offsetCenter: [0, ring ? '23%' : '48%'],
+              show: ring || minDimension >= 130,
+              offsetCenter: [0, ring ? '23%' : standard ? '78%' : compact ? '40%' : '48%'],
               fontSize: gaugeTitleFontSize,
               color: ring ? colors.textSecondary : titleColor,
               ...(ring ? { width: Math.round(175 * scale), overflow: 'truncate' as const } : {}),
@@ -320,7 +321,7 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
             },
             detail: {
               valueAnimation: false,
-              offsetCenter: [0, ring ? (displayName ? '-12%' : '0%') : '76%'],
+              offsetCenter: [0, ring ? (displayName ? '-12%' : '0%') : standard ? '39%' : minDimension < 130 ? '56%' : '76%'],
               formatter: detailFormatter,
               color: colorMode !== 'single' && activeThreshold ? activeThreshold.color : resolvedDetailColor,
               fontSize: gaugeDetailFontSize,
@@ -353,20 +354,21 @@ export const Main = defineWidget({
     let colors: WidgetColors = resolveWidgetColors(element);
 
     const chart = echarts.init(element);
-    chart.setOption(buildOption(currentProps, colors, 1));
+    const applyOption = () => {
+      const minDim = Math.min(element.clientWidth || 300, element.clientHeight || 200);
+      const scale = Math.max(0.6, Math.min(1.5, minDim / 300));
+      chart.setOption(buildOption(currentProps, colors, scale, minDim, !!element.closest('[data-widget-density]')), {
+        replaceMerge: ['dataset', 'series', 'graphic'],
+      });
+    };
+    applyOption();
 
     const scheduleResize = () => {
       try {
         requestAnimationFrame(() => {
           if (!chart.isDisposed()) {
             chart.resize();
-            const cw = element.clientWidth || 300;
-            const ch = element.clientHeight || 200;
-            const minDim = Math.min(cw, ch);
-            const scale = Math.max(0.6, Math.min(1.5, minDim / 300));
-            chart.setOption(buildOption(currentProps, colors, scale), {
-              replaceMerge: ['dataset', 'series', 'graphic'],
-            });
+            applyOption();
           }
         });
       } catch {
@@ -400,7 +402,7 @@ export const Main = defineWidget({
         currentProps = newProps;
         colors = resolveWidgetColors(element);
 
-        chart.setOption(buildOption(currentProps, colors), { replaceMerge: ['dataset', 'series', 'graphic'] });
+        applyOption();
 
         if (newCtx.size) {
           scheduleResize();

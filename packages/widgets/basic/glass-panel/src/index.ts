@@ -39,8 +39,10 @@ function renderPanel(element: HTMLElement, props: Props, colors: WidgetColors): 
   const glass = resolveGlassValues(props);
   const fill = withAlpha("#ffffff", glass.fillOpacity);
   const fillSoft = withAlpha("#ffffff", glass.fillOpacity * 0.62);
-  const tint = withAlpha(glass.tintColor, glass.fillOpacity * glass.tintStrength);
-  const tintGlow = withAlpha(glass.tintColor, glass.tintStrength * 0.18);
+  const themed = glass.tintColor === 'var(--w-primary)';
+  const tintColor = themed ? colors.primary : glass.tintColor;
+  const tint = withAlpha(tintColor, glass.fillOpacity * glass.tintStrength);
+  const tintGlow = withAlpha(tintColor, glass.tintStrength * (themed ? 0.85 : 0.18));
   const topHighlight = withAlpha("#ffffff", glass.highlight * 0.7);
   const edgeHighlight = withAlpha("#ffffff", glass.highlight * 0.5);
   const innerShade = withAlpha(colors.bg || "#0f172a", 0.08);
@@ -65,6 +67,7 @@ function renderPanel(element: HTMLElement, props: Props, colors: WidgetColors): 
       overflow:hidden;
       border-radius:inherit;
       background:
+        ${themed ? 'radial-gradient(ellipse at 83% 105%, ' + withAlpha(colors.statusWarning, glass.tintStrength * 0.8) + ', transparent 52%),' : ''}
         radial-gradient(ellipse at 50% 0%, ${topHighlight} 0%, transparent 58%),
         radial-gradient(ellipse at 18% 12%, ${tintGlow} 0%, transparent 42%),
         linear-gradient(180deg, ${fill} 0%, ${fillSoft} 100%),

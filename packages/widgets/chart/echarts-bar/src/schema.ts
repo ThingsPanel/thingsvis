@@ -6,6 +6,9 @@ import { z } from 'zod';
 import { ChartAxisFontMixin } from '@thingsvis/widget-sdk';
 
 export const PropsSchema = z.object({
+  chartTitle:z.string().optional(),
+  chartUnit:z.string().optional(),
+  seriesName:z.string().optional(),
     /** 主色调 */
     primaryColor: z.string().default('').describe('props.primaryColor'),
 

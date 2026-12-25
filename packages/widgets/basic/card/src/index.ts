@@ -40,10 +40,12 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
   root.style.boxSizing = 'border-box';
   root.style.display = 'flex';
   root.style.flexDirection = 'column';
-  root.style.justifyContent = 'space-between';
+  root.style.justifyContent = 'flex-start';
+  const hasTitle = !!props.title.trim();
+  const hasSubtitle = props.showSubtitle && !!props.subtitle.trim();
   root.style.padding = props.paddingSize == null ? 'var(--w-card-padding, 16px)' : `${props.paddingSize}px`;
   root.style.borderRadius = props.cornerRadius == null ? 'var(--w-card-radius, 6px)' : `${props.cornerRadius}px`;
-  root.style.border = `${props.borderWidth}px solid ${resolveColor(props.borderColor, colors.surfaceBorder)}`;
+  root.style.border = `${root.closest('[data-card-index]') ? 0 : props.borderWidth}px solid ${resolveColor(props.borderColor, colors.surfaceBorder)}`;
   root.style.background = withAlpha(resolveColor(props.fillColor, colors.surface || colors.bg || '#ffffff'), props.fillOpacity);
   root.style.boxShadow = props.shadowEnabled
     ? `0 ${props.shadowOffsetY}px ${props.shadowBlur}px ${props.shadowColor}`
@@ -52,6 +54,11 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
 
   if (title) {
     title.textContent = props.title;
+    title.title = props.title;
+    title.style.display = hasTitle ? 'block' : 'none';
+    title.style.whiteSpace = 'nowrap';
+    title.style.overflow = 'hidden';
+    title.style.textOverflow = 'ellipsis';
     title.style.fontSize = `${props.titleFontSize}px`;
     title.style.fontWeight = '600';
     title.style.lineHeight = '1.5';
@@ -60,19 +67,19 @@ function renderCard(element: HTMLElement, props: Props, colors: WidgetColors): v
 
   if (subtitle) {
     subtitle.textContent = props.subtitle;
-    subtitle.style.display = props.showSubtitle ? 'block' : 'none';
-    subtitle.style.marginTop = 'var(--w-label-gap, 6px)';
-    subtitle.style.fontSize = '12px';
-    subtitle.style.lineHeight = '1.4';
+    subtitle.style.display = hasSubtitle ? 'block' : 'none';
+    subtitle.style.marginTop = hasTitle ? 'var(--w-label-gap, 6px)' : '0';
+    subtitle.style.fontSize = 'var(--w-caption-size, 12px)';
+    subtitle.style.lineHeight = 'var(--w-caption-line, 1.4)';
     subtitle.style.color = resolveColor(props.subtitleColor, colors.textSecondary);
   }
 
   if (body) {
     body.textContent = props.body;
-    body.style.marginTop = 'var(--w-content-gap, 14px)';
+    body.style.marginTop = hasTitle || hasSubtitle ? 'var(--w-content-gap, 14px)' : '0';
     body.style.fontSize = '14px';
     body.style.overflow = 'auto';
-    body.style.lineHeight = '1.6';
+    body.style.lineHeight = 'var(--w-body-line, 1.6)';
     body.style.color = resolveColor(props.bodyColor, colors.textPrimary || '#334155');
     body.style.whiteSpace = 'pre-wrap';
     body.style.wordBreak = 'break-word';

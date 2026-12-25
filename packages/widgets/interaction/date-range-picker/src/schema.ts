@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const PropsSchema = z.object({
+  compactTrigger: z.boolean().optional(),
   label: z.string().default('时间范围').describe('props.label'),
   startTime: z.string().default('').describe('props.startTime'),
   endTime: z.string().default('').describe('props.endTime'),

@@ -24,7 +24,7 @@ export const controls = createControlPanel()
       builder.addSlider('itemTitleFontSize', { label: `${W}.itemTitleFontSize`, min: 12, max: 28, step: 1, default: 16 });
       builder.addSlider('descriptionFontSize', { label: `${W}.descriptionFontSize`, min: 10, max: 24, step: 1, default: 13 });
       builder.addSlider('iconSize', { label: `${W}.iconSize`, min: 32, max: 80, step: 2, default: 52 });
-      builder.addSlider('itemPadding', { label: `${W}.itemPadding`, min: 8, max: 32, step: 1, default: 16 });
+      builder.addSlider('itemPadding', { label: `${W}.itemPadding`, min: 4, max: 32, step: 1, default: 16 });
       builder.addColorPicker('textColor', { label: `${W}.textColor`, default: '#172033' });
       builder.addColorPicker('descriptionColor', { label: `${W}.descriptionColor`, default: '#64748b' });
       builder.addColorPicker('dividerColor', { label: `${W}.dividerColor`, default: '#e8edf5' });

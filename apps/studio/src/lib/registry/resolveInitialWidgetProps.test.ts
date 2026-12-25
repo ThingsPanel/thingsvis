@@ -11,6 +11,42 @@ import { resolveInitialWidgetProps } from './resolveInitialWidgetProps';
 const mockedResolveEditorServiceConfig = vi.mocked(resolveEditorServiceConfig);
 
 describe('resolveInitialWidgetProps', () => {
+  it('does not present sample device readings or alerts as live data on insertion', () => {
+    mockedResolveEditorServiceConfig.mockReturnValue({ mode: 'standalone' } as ReturnType<
+      typeof resolveEditorServiceConfig
+    >);
+    const initial = (componentType: string) => resolveInitialWidgetProps({ componentType });
+    expect(initial('custom/device-status-card')).toMatchObject({
+      status: 'unknown',
+      primaryValue: '—',
+      secondaryValue: '—',
+      progress: null,
+    });
+    expect(initial('interaction/value-card')).toMatchObject({
+      value: null,
+      suffix: '',
+      iconPosition: 'topRight',
+    });
+    expect(initial('custom/alert-list').items).toBeNull();
+    expect(initial('custom/alarm-triangle').outlined).toBe(true);
+    expect(initial('interaction/date-range-picker').compactTrigger).toBe(true);
+    expect(initial('chart/echarts-pie').isDoughnut).toBe(true);
+    for (const id of ['tank', 'flow-meter', 'pressure-gauge', 'pump', 'motor', 'valve']) {
+      expect(initial('industrial/' + id).lineSymbol).toBe(true);
+    }
+    const config = { xAxis: { showGrid: true, pan: true }, timeRange: '1h' };
+    expect(
+      resolveInitialWidgetProps({
+        componentType: 'chart/realtime-history-curve',
+        fallbackDefaults: { config },
+      }),
+    ).toMatchObject({ config: { xAxis: { showGrid: false, pan: true }, timeRange: '1h' } });
+    expect(config.xAxis.showGrid).toBe(true);
+    expect(initial('basic/badge').tone).toBe('default');
+    const preset = { title: 'Current', value: 0, suffix: 'A', iconPosition: 'right' };
+    expect(resolveInitialWidgetProps({ fallbackDefaults: preset })).toEqual(preset);
+  });
+
   it('uses shared defaults only on library insertion and leaves the source props intact', () => {
     mockedResolveEditorServiceConfig.mockReturnValue({ mode: 'standalone' } as ReturnType<
       typeof resolveEditorServiceConfig

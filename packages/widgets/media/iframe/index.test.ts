@@ -51,6 +51,23 @@ describe('media/iframe', () => {
     widget.destroy();
   });
 
+  it('keeps configuration guidance visible after a blank frame finishes loading', async () => {
+    const { default: Main } = await import('./src/index');
+    const widget = mountWidget(Main, { locale: 'zh-CN', mode: 'view', props: { src: '' } });
+    const frame = widget.element.querySelector('iframe')!;
+    const placeholder = frame.nextElementSibling as HTMLElement;
+    frame.dispatchEvent(new Event('load'));
+    expect(placeholder.style.display).toBe('flex');
+    expect(placeholder.textContent).toContain('请配置网页地址');
+    widget.update({ props: { src: 'https://example.com' } });
+    frame.dispatchEvent(new Event('load'));
+    expect(placeholder.style.display).toBe('none');
+    widget.update({ props: { src: '' } });
+    frame.dispatchEvent(new Event('load'));
+    expect(placeholder.style.display).toBe('flex');
+    widget.destroy();
+  });
+
   it('rejects unsafe URL schemes', async () => {
     const { default: Main } = await import('./src/index');
     const widget = mountWidget(Main, { locale: 'zh-CN', mode: 'view', props: { src: 'javascript:alert(1)' } });

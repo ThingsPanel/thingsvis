@@ -3,6 +3,7 @@ import { PropsSchema, type Props } from './schema';
 import { controls } from './controls';
 import {
   defineWidget,
+  resolveFillTextColor,
   resolveLayeredColor,
   resolveWidgetColors,
   type WidgetColors,
@@ -31,7 +32,7 @@ function renderToggleButton(
   });
   const textColor = resolveLayeredColor({
     instance: checked ? props.onTextColor : props.offTextColor,
-    theme: colors.fg,
+    theme: resolveFillTextColor(bgColor, checked ? '#ffffff' : colors.fg),
     fallback: '#ffffff',
   });
   const label = checked ? props.onLabel : props.offLabel;

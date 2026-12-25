@@ -13,6 +13,8 @@
                 "subtitle": "Subtitle Description",
                 "prefix": "Value Prefix (e.g. $ ¥)",
                 "iconPositionTopRight": "Top right",
+                "sourceLabel": "Source label",
+                "updateLabel": "Update time label",
                 "sparkline": "Sparkline (oldest first)",
                 "trend": "Trend Percentage",
                 "precision": "Decimal Precision",

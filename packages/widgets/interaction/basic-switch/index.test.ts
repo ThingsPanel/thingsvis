@@ -56,6 +56,19 @@ describe('interaction/basic-switch widget', () => {
     harness.destroy();
   });
 
+  it('drops the icon before the label on a narrow single-row control', async () => {
+    const { default: Main } = await import('./src/index');
+    const harness = mountWidget(Main, {
+      mode: 'view',
+      size: { width: 115, height: 50 },
+      props: { label: '开关' },
+    });
+    expect(harness.element.querySelector('[data-tv-switch-icon]')).toBeNull();
+    expect(harness.element.querySelector('[data-tv-switch-title]')?.textContent).toBe('开关');
+    expect(harness.element.querySelector('#track')?.getAttribute('aria-label')).toBe('开关');
+    harness.destroy();
+  });
+
   it('keeps the switch on the right in the default layout', async () => {
     const { default: Main } = await import('./src/index');
     const harness = mountWidget(Main, {

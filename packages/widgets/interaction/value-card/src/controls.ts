@@ -10,6 +10,8 @@ export const controls = createControlPanel()
     b.addTextInput('value', { label: `${W}.value`, binding: true });
     b.addTextInput('suffix', { label: `${W}.suffix`, binding: true });
     b.addTextInput('subtitle', { label: `${W}.subtitle`, binding: true });
+    b.addTextInput('sourceLabel', { label: `${W}.sourceLabel`, binding: true });
+    b.addTextInput('updateLabel', { label: `${W}.updateLabel`, binding: true });
     b.addJsonEditor('sparkline', { label: `${W}.sparkline`, binding: true });
     b.addNumberInput('trend', { label: `${W}.trend`, min: -999, max: 999, step: 0.01, binding: true });
     b.addSlider('precision', { label: `${W}.precision`, min: 0, max: 6, step: 1, default: 0 });

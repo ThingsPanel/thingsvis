@@ -5,10 +5,6 @@ import { PropsSchema, type Props } from './schema';
 import en from './locales/en.json';
 import zh from './locales/zh.json';
 
-// The exclamation mark is cut out so that it remains legible on light and dark canvases.
-const trianglePath =
-  'M21.4 6.5a3 3 0 0 1 5.2 0l18 31.2a3 3 0 0 1-2.6 4.5H6a3 3 0 0 1-2.6-4.5Z M24 15.75a2 2 0 0 0-2 2.1l.55 9.7a1.45 1.45 0 0 0 2.9 0l.55-9.7a2 2 0 0 0-2-2.1Z M24 31.75a2.25 2.25 0 1 0 0 4.5a2.25 2.25 0 1 0 0-4.5Z';
-
 function levelState(level: unknown, useLatest: boolean) {
   if (typeof level !== 'string') return 'unknown';
   // Both fields return an empty string on a successful read, with different meanings.
@@ -87,8 +83,12 @@ export const Main = defineWidget({
     svg.setAttribute('height', '100%');
     svg.setAttribute('role', 'img');
     svg.style.display = 'block';
-    path.setAttribute('d', trianglePath);
+    const trianglePath =
+      'M21.4 6.5a3 3 0 0 1 5.2 0l18 31.2a3 3 0 0 1-2.6 4.5H6a3 3 0 0 1-2.6-4.5Z M24 15.75a2 2 0 0 0-2 2.1l.55 9.7a1.45 1.45 0 0 0 2.9 0l.55-9.7a2 2 0 0 0-2-2.1Z M24 31.75a2.25 2.25 0 1 0 0 4.5a2.25 2.25 0 1 0 0-4.5Z';
+    const outline = 'M21.4 6.5a3 3 0 0 1 5.2 0l18 31.2a3 3 0 0 1-2.6 4.5H6a3 3 0 0 1-2.6-4.5Z M24 16v11m0 6v.5';
     path.setAttribute('fill-rule', 'evenodd');
+    path.setAttribute('stroke-width', '2.5');
+    path.setAttribute('stroke-linecap', 'round');
     svg.append(title, path);
     element.replaceChildren(svg);
 
@@ -104,7 +104,10 @@ export const Main = defineWidget({
         active: 'critical', normal: 'online', unknown: 'offline', noHistory: 'offline',
         warning: 'warning', info: 'info', critical: 'critical',
       }[state];
-      path.setAttribute('fill', next[colorKey] || 'var(--w-status-' + token + ', currentColor)');
+      const color = next[colorKey] || 'var(--w-status-' + token + ', currentColor)';
+      path.setAttribute('d', next.outlined ? outline : trianglePath);
+      path.setAttribute('fill', next.outlined ? 'none' : color);
+      path.setAttribute('stroke', next.outlined ? color : 'none');
     }
 
     paint(props, context.locale);

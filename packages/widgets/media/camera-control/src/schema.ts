@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const PropsSchema = z.object({
+  examplePoster: z.string().optional(),
   showTitle: z.boolean().default(false).describe('props.showTitle'),
   title: z.string().default('').describe('props.title'),
   mode: z.enum(['live', 'playback']).default('live').describe('props.mode'),

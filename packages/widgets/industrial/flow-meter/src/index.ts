@@ -19,6 +19,21 @@ function renderFlowMeter(element: HTMLElement, props: Props): void {
   const liquidColor = props.hasError ? '#ff7875' : (props.liquidColor || '#0ea5e9');
   const animationDuration = props.flowSpeed > 0 ? `${(1 / props.flowSpeed).toFixed(2)}s` : '0s';
 
+  if (props.lineSymbol) {
+    const unit = props.unit && /^[a-zA-Z0-9³²/°%℃]+$/.test(props.unit) ? ' ' + props.unit : '';
+    element.style.color = props.hasError ? 'var(--w-status-critical, #db4437)' : props.baseColor || 'var(--w-primary, #5b5bd6)';
+    element.style.setProperty('--liquid', props.hasError ? 'currentColor' : props.liquidColor || 'currentColor');
+    element.innerHTML = `
+      <svg width="100%" height="100%" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" text-anchor="middle">
+        <path d="M2 25H118M2 41H118M12 19V47M108 19V47"/>
+        <path d="M13 33H107" stroke="var(--liquid)" stroke-width="6" opacity=".22" pathLength="100" stroke-dasharray="${percentage} 100"/>
+        <path d="M9 28l8 5-8 5" stroke="var(--liquid)">
+          ${percentage > 0 && props.flowSpeed > 0 && !props.hasError ? '<animateTransform attributeName="transform" type="translate" values="0 0;88 0" dur="' + animationDuration + '" repeatCount="indefinite"/>' : ''}
+        </path>
+        <text x="60" y="16" font-size="13" stroke="none" fill="var(--w-text-primary)">${props.showValue ? String(Number(props.value)) + unit : ''}</text>
+      </svg>`;
+    return;
+  }
   element.innerHTML = `
 <svg width="100%" height="100%" viewBox="0 0 120 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style="display:block">
   <defs>

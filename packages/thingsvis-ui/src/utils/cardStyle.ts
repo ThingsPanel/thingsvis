@@ -154,6 +154,7 @@ export const cardHeading = {
   gap: 'var(--w-content-gap, 12px)',
   subtitleGap: 'var(--w-label-gap, 4px)',
   caption: 'var(--w-caption-size, 12px)',
+  captionLine: 'var(--w-caption-line, 1.4)',
 } as const;
 
 export function syncCardHeaderElement(
@@ -189,7 +190,7 @@ export function syncCardHeaderElement(
     subtitleEl.textContent = subtitle;
     subtitleEl.style.marginTop = title ? cardHeading.subtitleGap : '0';
     subtitleEl.style.fontSize = cardHeading.caption;
-    subtitleEl.style.lineHeight = '1.4';
+    subtitleEl.style.lineHeight = cardHeading.captionLine;
     subtitleEl.style.color = subtitleColor;
     subtitleEl.style.fontFamily = cardHeading.font;
   }

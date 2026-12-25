@@ -11,6 +11,8 @@ function renderRectangle(element: HTMLElement, props: Props): void {
   element.style.height = '100%';
   element.style.boxSizing = 'border-box';
   element.style.backgroundColor = props.fill;
+  element.style.border = props.fill?.startsWith('var(--w-selected') ? '1px solid var(--w-primary)' : '';
+  element.style.borderRadius = 'var(--w-control-radius, 0px)';
   element.style.opacity = String(props.opacity);
 }
 

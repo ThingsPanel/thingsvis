@@ -53,12 +53,12 @@ describe('chart/echarts-line widget', () => {
     expect(Main.defaultSize).toEqual({ width: 600, height: 320 });
     expect(latestOption?.graphic).toBeUndefined();
     expect(latestOption?.legend?.show).toBe(true);
-    expect(latestOption?.legend?.data).toEqual(['Value 1']);
+    expect(latestOption?.legend?.data).toEqual(['Value']);
     expect(latestOption?.xAxis?.type).toBe('category');
     expect(latestOption?.xAxis?.boundaryGap).toBe(true);
     expect(latestOption?.series?.[0]?.smooth).toBe(false);
     expect(latestOption?.series?.[0]?.showSymbol).toBe(true);
-    expect(latestOption?.series?.[0]?.name).toBe('Value 1');
+    expect(latestOption?.series?.[0]?.name).toBe('Value');
     expect(latestOption?.series?.[0]?.areaStyle).toBeUndefined();
     expect(typeof latestOption?.tooltip?.formatter).toBe('function');
     expect(
@@ -120,7 +120,7 @@ describe('chart/echarts-line widget', () => {
 
     expect(latestOption?.xAxis?.type).toBe('category');
     expect(latestOption?.xAxis?.boundaryGap).toBe(true);
-    expect(latestOption?.series?.[0]?.name).toBe('Value 1');
+    expect(latestOption?.series?.[0]?.name).toBe('Value');
 
     const tooltipHtml = latestOption?.tooltip?.formatter?.([
       {

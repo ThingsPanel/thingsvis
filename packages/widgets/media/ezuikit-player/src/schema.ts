@@ -13,6 +13,7 @@ export const TemplateSchema = z.enum([
 export const PlaybackModeSchema = z.enum(['sd', 'cloud']);
 
 export const PropsSchema = z.object({
+  examplePoster: z.string().optional(),
   accessToken: z.string().default('').describe('props.accessToken'),
   deviceSerial: z.string().default('').describe('props.deviceSerial'),
   channelNo: z.coerce.number().int().min(1).max(32).default(1).describe('props.channelNo'),

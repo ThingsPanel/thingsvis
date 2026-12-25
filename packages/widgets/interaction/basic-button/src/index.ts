@@ -1,7 +1,7 @@
 import { metadata } from './metadata';
 import { PropsSchema, getDefaultProps, type Props } from './schema';
 import { controls } from './controls';
-import { defineWidget, type WidgetOverlayContext, resolveWidgetColors, type WidgetColors } from '@thingsvis/widget-sdk';
+import { defineWidget, type WidgetOverlayContext, resolveWidgetColors, resolveFillTextColor, type WidgetColors } from '@thingsvis/widget-sdk';
 
 import zh from './locales/zh.json';
 import en from './locales/en.json';
@@ -43,12 +43,9 @@ function renderButton(
   
   // Use theme colors
   const primaryColor = colors.primary || '#3b82f6';
-  const hex = /^#([0-9a-f]{6})$/i.exec(props.fillColor || primaryColor)?.[1];
-  const luminance = hex ? [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
-    const c = parseInt(hex.slice(i * 2, i * 2 + 2), 16) / 255;
-    return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  }, 0) : 0;
-  const onFill = element.closest('[data-widget-density]') && luminance > 0.2 ? '#101828' : '#ffffff';
+  const onFill = element.closest('[data-widget-density]')
+    ? resolveFillTextColor(props.fillColor || primaryColor)
+    : '#ffffff';
   
   // Determine colors based on variant
   const buttonBg = isOutline || isGhost ? 'transparent' : props.fillColor || primaryColor;
@@ -72,7 +69,7 @@ function renderButton(
       width: 100%;
       height: min(100%, var(--w-control-height, 100%));
       font-size: ${props.fontSize}px;
-      font-weight: 500;
+      font-weight: 600;
       font-family: inherit;
       border-radius: ${props.borderRadius}px;
       cursor: ${props.disabled ? 'not-allowed' : 'pointer'};
@@ -86,7 +83,7 @@ function renderButton(
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      padding: 0 var(--w-control-inset, 16px);
+      padding: 0 min(8%, var(--w-control-inset, 16px));
     " ${props.disabled ? 'disabled' : ''}>${props.label}</button>
   `;
   

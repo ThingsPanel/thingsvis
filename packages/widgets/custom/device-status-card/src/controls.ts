@@ -8,7 +8,9 @@ export const controls = createControlPanel()
     builder.addTextInput("zone", { label: `${W}.zone`, binding: true });
     builder.addSelect("status", {
       label: `${W}.status`,
+      binding: true,
       options: [
+        { label: { zh: "未知", en: "Unknown" }, value: "unknown" },
         { label: { zh: "在线", en: "Online" }, value: "online" },
         { label: { zh: "告警", en: "Warning" }, value: "warning" },
         { label: { zh: "离线", en: "Offline" }, value: "offline" },
@@ -27,6 +29,7 @@ export const controls = createControlPanel()
       min: 0,
       max: 100,
       step: 1,
+      binding: true,
       default: 63
     });
     builder.addSwitch("compact", {

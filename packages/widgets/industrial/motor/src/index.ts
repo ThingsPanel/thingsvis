@@ -15,6 +15,19 @@ function renderMotor(element: HTMLElement, props: Props): void {
   const runColor = props.hasError ? '#ff7875' : '#0ea5e9';
   const fanDuration = props.rpm > 0 ? `${Math.max(1 / props.rpm, 0.2).toFixed(2)}s` : '0s';
 
+  if (props.lineSymbol) {
+    element.style.color = props.hasError ? 'var(--w-status-critical, #db4437)' : props.baseColor || 'var(--w-primary, #5b5bd6)';
+    element.innerHTML = `
+      <svg width="100%" height="100%" viewBox="0 0 120 76" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" text-anchor="middle">
+        <path d="M3 29H21M97 25H116V33H97"/>
+        <rect x="21" y="5" width="76" height="48" rx="6" fill="currentColor" fill-opacity=".09"/>
+        <path d="M34 13V45M46 13V45M58 13V45M70 13V45M82 13V45">
+          ${props.isRunning && props.rpm > 0 && !props.hasError ? '<animate attributeName="opacity" values="1;.45;1" dur="' + fanDuration + '" repeatCount="indefinite"/>' : ''}
+        </path>
+        <text x="60" y="71" font-size="13" stroke="none" fill="var(--w-text-primary)">${props.isRunning ? Number(props.rpm) : 0} rpm</text>
+      </svg>`;
+    return;
+  }
   element.innerHTML = `
 <svg width="100%" height="100%" viewBox="0 0 120 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style="display:block">
   <defs>

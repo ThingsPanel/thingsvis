@@ -1,3 +1,4 @@
+import { setExamplePoster } from '@thingsvis/widget-sdk';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
@@ -569,8 +570,9 @@ export const Main = defineWidget({
     placeholder.style.padding = '16px';
     placeholder.style.boxSizing = 'border-box';
     placeholder.style.pointerEvents = 'none';
-    placeholder.style.background = 'linear-gradient(135deg, rgba(3, 21, 43, 0.92), rgba(7, 38, 74, 0.84))';
+    placeholder.style.background = 'var(--w-surface, #ffffff)';
     element.appendChild(placeholder);
+    setExamplePoster(placeholder, currentProps.modelUrl ? undefined : currentProps.examplePoster);
 
     const placeholderCard = document.createElement('div');
     placeholderCard.style.maxWidth = '320px';
@@ -578,12 +580,8 @@ export const Main = defineWidget({
     placeholderCard.style.flexDirection = 'column';
     placeholderCard.style.gap = '6px';
     placeholderCard.style.padding = '14px 16px';
-    placeholderCard.style.borderRadius = '12px';
-    placeholderCard.style.background = 'rgba(8, 38, 74, 0.9)';
-    placeholderCard.style.backdropFilter = 'blur(8px)';
-    placeholderCard.style.color = '#eaf6ff';
-    placeholderCard.style.border = '1px solid rgba(23, 166, 255, 0.45)';
-    placeholderCard.style.boxShadow = '0 12px 30px rgba(0, 172, 255, 0.18)';
+    placeholderCard.style.textAlign = 'center';
+    placeholderCard.style.color = 'var(--w-text-primary, #1c2024)';
     placeholder.appendChild(placeholderCard);
 
     const placeholderTitle = document.createElement('div');
@@ -594,7 +592,7 @@ export const Main = defineWidget({
     const placeholderDescription = document.createElement('div');
     placeholderDescription.style.fontSize = '12px';
     placeholderDescription.style.lineHeight = '1.5';
-    placeholderDescription.style.opacity = '0.78';
+    placeholderDescription.style.color = 'var(--w-text-secondary, #60646c)';
     placeholderCard.appendChild(placeholderDescription);
 
     const loadingIndicator = document.createElement('div');
@@ -608,8 +606,8 @@ export const Main = defineWidget({
     loadingSpinner.style.width = '18px';
     loadingSpinner.style.height = '18px';
     loadingSpinner.style.borderRadius = '50%';
-    loadingSpinner.style.border = '2px solid rgba(23, 166, 255, 0.28)';
-    loadingSpinner.style.borderTopColor = 'rgba(23, 166, 255, 0.95)';
+    loadingSpinner.style.border = '2px solid var(--w-border, #d0d5dd)';
+    loadingSpinner.style.borderTopColor = 'var(--w-primary, #625ada)';
     loadingSpinner.style.animation = 'tv-model-3d-spin 0.9s linear infinite';
     loadingSpinner.style.flexShrink = '0';
     loadingIndicator.appendChild(loadingSpinner);
@@ -646,6 +644,7 @@ export const Main = defineWidget({
       }
 
       placeholder.style.display = 'flex';
+      placeholderTitle.style.color = state === 'error' ? 'var(--w-status-critical, #bd3030)' : '';
       placeholderUrl.textContent = currentUrl;
       placeholderUrl.style.display = currentUrl && state !== 'loading' ? 'block' : 'none';
 
@@ -683,6 +682,7 @@ export const Main = defineWidget({
       return {
         update: (newProps: Props, newCtx: WidgetOverlayContext) => {
           currentProps = newProps;
+        setExamplePoster(placeholder, currentProps.modelUrl ? undefined : currentProps.examplePoster);
           currentLocale = newCtx.locale;
           currentUrl = normalizeModelUrl(newProps.modelUrl);
           element.style.background = getCanvasBackgroundColor(currentProps);
@@ -969,6 +969,7 @@ export const Main = defineWidget({
           || newProps.pipeFlowSpeed !== currentProps.pipeFlowSpeed;
 
         currentProps = newProps;
+        setExamplePoster(placeholder, currentProps.modelUrl ? undefined : currentProps.examplePoster);
         currentMode = newCtx.mode ?? currentMode;
         currentLocale = newCtx.locale;
 

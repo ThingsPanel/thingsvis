@@ -1548,7 +1548,11 @@ export class VisualEngine {
     if (widgetHost.parentElement !== contentHost) {
       contentHost.appendChild(widgetHost);
     }
-    widgetHost.style.cssText = 'width:100%;height:100%';
+    const square = node.schemaRef?.type === 'basic/circle' || node.schemaRef?.type === 'basic/triangle';
+    contentHost.style.containerType = square ? 'size' : '';
+    contentHost.style.display = square ? 'grid' : '';
+    contentHost.style.placeItems = square ? 'center' : '';
+    widgetHost.style.cssText = square ? 'width:100cqmin;height:100cqmin' : 'width:100%;height:100%';
 
     syncCardHeaderElement(
       headerEl,
@@ -1622,7 +1626,7 @@ export class VisualEngine {
     // Base Style Application
     const usesIntrinsicShapeStyle =
       schema.type === 'basic/straight-line' || schema.type === 'basic/triangle';
-    const baseStyle = usesIntrinsicShapeStyle ? {} : schema.baseStyle || {};
+    const baseStyle = usesIntrinsicShapeStyle && !isCardModeEnabled(schema.baseStyle) ? {} : schema.baseStyle || {};
     const autoCardStyle = isAutoCardStyle(baseStyle);
     const density = widgetDensity(
       schema.baseStyle, schema.size?.width ?? 320,
@@ -1631,7 +1635,10 @@ export class VisualEngine {
     if (density) box.dataset.widgetDensity = density;
     else delete box.dataset.widgetDensity;
     box.dataset.widgetType = schema.type;
-    const isCircle = schema.type === 'basic/circle';
+    const index=schema.props?.cardIndex;
+    if (isCardModeEnabled(schema.baseStyle) && typeof index==='string') box.dataset.cardIndex=index;
+    else delete box.dataset.cardIndex;
+    const isCircle = schema.type === 'basic/circle' && !isCardModeEnabled(schema.baseStyle);
 
     // Background
     if (baseStyle.background) {

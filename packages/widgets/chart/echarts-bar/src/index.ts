@@ -23,10 +23,10 @@ const LEGACY_DEFAULT_PRIMARY = '#6965db';
 const CHART_PADDING = 16;
 const LEGEND_BLOCK_HEIGHT = 20;
 const STANDALONE_BAR_SERIES = [
-  { name: 'Mon', value: 18 },
-  { name: 'Tue', value: 24 },
-  { name: 'Wed', value: 31 },
-  { name: 'Thu', value: 27 },
+  { name: '08:00', value: 18 },
+  { name: '10:00', value: 24 },
+  { name: '12:00', value: 31 },
+  { name: '14:00', value: 27 },
 ];
 
 function withAlpha(color: string, alpha: number): string {
@@ -159,7 +159,7 @@ function normalizeCategoryData(data: Props['data']) {
 /**
  * Build ECharts option from props and theme colors
  */
-function buildOption(props: Props, colors: WidgetColors, scale: number = 1): echarts.EChartsOption {
+function buildOption(props: Props, colors: WidgetColors, scale: number = 1, standard = false): echarts.EChartsOption {
   const {
     data,
     primaryColor,
@@ -195,8 +195,8 @@ function buildOption(props: Props, colors: WidgetColors, scale: number = 1): ech
     fallback: LEGACY_DEFAULT_PRIMARY,
     inheritValues: [LEGACY_DEFAULT_PRIMARY],
   });
-  const padding = Math.round(CHART_PADDING * scale);
-  const showSeriesLegend = shouldShowChartLegend(showLegend, 1);
+  const padding = standard ? 4 : Math.round(CHART_PADDING * scale);
+  const showSeriesLegend = props.seriesName ? showLegend !== false : shouldShowChartLegend(showLegend, 1);
   const legendSpace = showSeriesLegend ? Math.round(LEGEND_BLOCK_HEIGHT * scale) + padding : 0;
   const xLabelFontSize = scaledChartFontSize(xAxisFontSize, scale);
   const yLabelFontSize = scaledChartFontSize(yAxisFontSize, scale);
@@ -228,11 +228,15 @@ function buildOption(props: Props, colors: WidgetColors, scale: number = 1): ech
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
     },
+    title: props.chartTitle ? {
+      text:props.chartTitle+(props.chartUnit ? '  / '+props.chartUnit : ''),
+      left:0,top:0,padding:0,
+      textStyle:{color:colors.textPrimary,fontSize:16,fontWeight:600},
+    } : undefined,
     legend: {
       show: showSeriesLegend,
-      data: [],
-      bottom: padding,
-      left: 'center',
+      data: props.seriesName ? [props.seriesName] : [],
+      ...(props.chartTitle ? {top:0,right:0,itemWidth:10,itemHeight:10} : {bottom:padding,left:'center' as const}),
       selectedMode: true,
       icon: 'roundRect',
       textStyle: { color: resolvedAxisLabelColor, fontSize: legendTextFontSize },
@@ -240,8 +244,8 @@ function buildOption(props: Props, colors: WidgetColors, scale: number = 1): ech
     grid: {
       left: padding,
       right: padding,
-      bottom: padding + legendSpace,
-      top: hasStatus ? padding + 16 : padding,
+      bottom: props.chartTitle ? 4 : padding + legendSpace,
+      top: props.chartTitle ? 42 : hasStatus ? padding + 16 : Math.max(10, padding),
       containLabel: true,
     },
     dataset: hasData
@@ -255,26 +259,27 @@ function buildOption(props: Props, colors: WidgetColors, scale: number = 1): ech
       type: 'category',
       axisLabel: { color: resolvedAxisLabelColor, fontSize: xLabelFontSize },
       axisLine: { lineStyle: { color: splitLineColor } },
-      axisTick: { show: true, alignWithLabel: true, lineStyle: { color: splitLineColor } },
+      axisTick: { show: !standard, alignWithLabel: true, lineStyle: { color: splitLineColor } },
     },
     yAxis: {
       show: showYAxis !== false,
       type: 'value',
       minInterval: hasStatus ? 1 : undefined,
-      splitLine: { lineStyle: { color: splitLineColor } },
+      splitLine: { lineStyle: { color: splitLineColor, type: standard ? 'dashed' as const : 'solid' as const } },
       axisLabel: { color: resolvedAxisLabelColor, fontSize: yLabelFontSize },
-      axisLine: { show: true, lineStyle: { color: splitLineColor } },
-      axisTick: { show: true, lineStyle: { color: splitLineColor } },
+      axisLine: { show: !standard, lineStyle: { color: splitLineColor } },
+      axisTick: { show: !standard, lineStyle: { color: splitLineColor } },
     },
     series: hasData
       ? [
           {
             type: 'bar',
+            name:props.seriesName,
             encode: { x: 'name', y: 'value', tooltip: ['value'] },
             barMaxWidth: hasStatus ? 38 : undefined,
             label: { show: hasStatus, position: 'top', color: resolvedAxisLabelColor },
             itemStyle: {
-              color: hasStatus ? ({ dataIndex }) => barColors[dataIndex] ?? seriesColor : gradientColor,
+              color: hasStatus ? ({ dataIndex }) => barColors[dataIndex] ?? seriesColor : standard ? seriesColor : gradientColor,
               borderRadius: [4, 4, 0, 0],
             },
           },
@@ -314,8 +319,9 @@ export const Main = defineWidget({
             const cw = element.clientWidth || 300;
             const ch = element.clientHeight || 200;
             const minDim = Math.min(cw, ch);
-            const scale = Math.max(0.6, Math.min(1.5, minDim / 300));
-            chart.setOption(buildOption(currentProps, colors, scale), {
+            const standard = !!element.closest('[data-widget-density]');
+            const scale = standard ? 1 : Math.max(0.6, Math.min(1.5, minDim / 300));
+            chart.setOption(buildOption(currentProps, colors, scale, standard), {
               replaceMerge: ['dataset', 'series', 'xAxis', 'yAxis', 'graphic'],
             });
           }
