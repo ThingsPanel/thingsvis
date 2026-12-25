@@ -152,6 +152,13 @@ describe('chart/echarts-line widget', () => {
     harness.destroy();
   });
 
+  it('keeps setup instructions out of the dashboard viewer', async () => {
+    const { default: Main } = await import('./src/index');
+    const harness = mountWidget(Main, { mode: 'view', locale: 'zh', props: { data: [] } });
+    expect(setOption.mock.calls.at(-1)?.[0]?.graphic?.style?.text).toBe('暂无数据');
+    harness.destroy();
+  });
+
   it('renders multiple category line series from grouped data', async () => {
     const { default: Main } = await import('./src/index');
     const harness = mountWidget(Main, {

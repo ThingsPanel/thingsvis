@@ -1,14 +1,3 @@
-/**
- * Default Dashboard Configurations
- *
- * These constants define the default home dashboard configurations
- * that are initialized when SUPER_ADMIN or TENANT_ADMIN users register.
- *
- * Template contents are synchronized from apps/docs/demand/init_kanban copy.md.
- * SQL row IDs and project IDs are intentionally excluded: initialization keeps
- * using the project's existing ID generation and tenant-scoped lookup behavior.
- */
-
 export type DefaultDashboardRole = 'SUPER_ADMIN' | 'TENANT_ADMIN';
 
 export interface DefaultDashboardConfig {
@@ -21,1753 +10,631 @@ export interface DefaultDashboardConfig {
   variables: string;
 }
 
-export const DEFAULT_DASHBOARD_CONFIGS: Record<DefaultDashboardRole, DefaultDashboardConfig> = {
-  SUPER_ADMIN: {
-    projectName: '超管首页',
-    dashboardName: '超管首页v2',
-    version: 99,
-    canvasConfig: JSON.stringify({
-      mode: 'grid',
-      width: 1500,
-      height: 850,
-      background: {
-        color: '#f6f8fc',
-        size: 'cover',
-        repeat: 'no-repeat',
-        attachment: 'scroll',
-      },
-      theme: 'dawn',
-      scaleMode: 'fit-min',
-      previewAlignY: 'center',
-      gridCols: 24,
-      gridRowHeight: 50,
-      gridGap: 10,
-      padding: 10,
-      gridEnabled: false,
-      gridSize: 20,
-      layerOrder: [
-        'sa-tenant-total',
-        'sa-device-total',
-        'sa-device-online',
-        'sa-device-offline',
-        'sa-cpu-gauge',
-        'sa-memory-trend',
-        'sa-disk-trend',
-        'sa-help',
-        '7229451f-ec1a-467f-a116-b9b0f4758bfc',
-        '2e245892-8506-45c0-8eda-69f79cbfceb4',
-      ],
-      layerGroups: {},
-    }),
-    nodes: JSON.stringify([
-      {
-        id: 'sa-tenant-total',
-        type: 'interaction/value-card',
-        props: {
-          title: '租户总数',
-          suffix: '',
-          subtitle: '',
-          trend: 0,
-          precision: 0,
-          icon: 'i-lucide:building-2',
-          iconPosition: 'left',
-          iconSize: 62,
-          titleFontSize: 16,
-          valueFontSize: 42,
-          suffixFontSize: 14,
-          subtitleFontSize: 13,
-          titleColor: '#172033',
-          valueColor: '#111827',
-          subtitleColor: '#64748b',
-          iconColor: '#ffffff',
-          iconBackgroundColor: '#6366f1',
-          trendUpColor: '#2563eb',
-          trendDownColor: '#ef4444',
-          align: 'left',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: '#e8edf5',
-            style: 'solid',
-            radius: 0,
-          },
-          shadow: {
-            color: 'rgba(30,64,175,0.06)',
-            blur: 16,
-          },
-          opacity: 1,
-        },
-        position: {
-          x: 100,
-          y: 100,
-        },
-        size: {
-          width: 200,
-          height: 80,
-        },
-        data: [
-          {
-            targetProp: 'value',
-            expression: '{{ ds.thingspanel_tenant_summary.data.tenant_total }}',
-          },
-        ],
-        grid: {
-          x: 0,
-          y: 0,
-          w: 6,
-          h: 3,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'sa-device-total',
-        type: 'interaction/value-card',
-        props: {
-          title: '设备总数',
-          suffix: '',
-          subtitle: '',
-          trend: 0,
-          precision: 0,
-          icon: 'i-lucide:server',
-          iconPosition: 'left',
-          iconSize: 62,
-          titleFontSize: 16,
-          valueFontSize: 42,
-          suffixFontSize: 14,
-          subtitleFontSize: 13,
-          titleColor: '#172033',
-          valueColor: '#111827',
-          subtitleColor: '#64748b',
-          iconColor: '#ffffff',
-          iconBackgroundColor: '#ff9f2d',
-          trendUpColor: '#2563eb',
-          trendDownColor: '#ef4444',
-          align: 'left',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: '#e8edf5',
-            style: 'solid',
-            radius: 0,
-          },
-          shadow: {
-            color: 'rgba(30,64,175,0.06)',
-            blur: 16,
-          },
-          opacity: 1,
-        },
-        position: {
-          x: 100,
-          y: 100,
-        },
-        size: {
-          width: 200,
-          height: 80,
-        },
-        data: [
-          {
-            targetProp: 'value',
-            expression: '{{ ds.device_sum.data.device_total }}',
-          },
-        ],
-        grid: {
-          x: 6,
-          y: 0,
-          w: 6,
-          h: 3,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'sa-device-online',
-        type: 'interaction/value-card',
-        props: {
-          title: '在线设备',
-          suffix: '',
-          subtitle: '',
-          trend: 0,
-          precision: 0,
-          icon: 'i-lucide:wifi',
-          iconPosition: 'left',
-          iconSize: 62,
-          titleFontSize: 16,
-          valueFontSize: 42,
-          suffixFontSize: 14,
-          subtitleFontSize: 13,
-          titleColor: '#172033',
-          valueColor: '#111827',
-          subtitleColor: '#64748b',
-          iconColor: '#ffffff',
-          iconBackgroundColor: '#36bf7a',
-          trendUpColor: '#2563eb',
-          trendDownColor: '#ef4444',
-          align: 'left',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: '#e8edf5',
-            style: 'solid',
-            radius: 0,
-          },
-          shadow: {
-            color: 'rgba(30,64,175,0.06)',
-            blur: 16,
-          },
-          opacity: 1,
-        },
-        position: {
-          x: 100,
-          y: 100,
-        },
-        size: {
-          width: 200,
-          height: 80,
-        },
-        data: [
-          {
-            targetProp: 'value',
-            expression: '{{ ds.device_sum.data.device_on }}',
-          },
-        ],
-        grid: {
-          x: 12,
-          y: 0,
-          w: 6,
-          h: 3,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'sa-device-offline',
-        type: 'interaction/value-card',
-        props: {
-          title: '离线设备',
-          suffix: '',
-          subtitle: '',
-          trend: 0,
-          precision: 0,
-          icon: 'i-lucide:triangle-alert',
-          iconPosition: 'left',
-          iconSize: 62,
-          titleFontSize: 16,
-          valueFontSize: 42,
-          suffixFontSize: 14,
-          subtitleFontSize: 13,
-          titleColor: '#172033',
-          valueColor: '#111827',
-          subtitleColor: '#64748b',
-          iconColor: '#ffffff',
-          iconBackgroundColor: '#ff4d4f',
-          trendUpColor: '#2563eb',
-          trendDownColor: '#ef4444',
-          align: 'left',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: '#e8edf5',
-            style: 'solid',
-            radius: 0,
-          },
-          shadow: {
-            color: 'rgba(30,64,175,0.06)',
-            blur: 16,
-          },
-          opacity: 1,
-        },
-        position: {
-          x: 100,
-          y: 100,
-        },
-        size: {
-          width: 200,
-          height: 80,
-        },
-        data: [
-          {
-            targetProp: 'value',
-            expression: '{{ ds.device_sum.data.device_offline }}',
-          },
-        ],
-        grid: {
-          x: 18,
-          y: 0,
-          w: 6,
-          h: 3,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'sa-cpu-gauge',
-        type: 'chart/echarts-gauge',
-        props: {
-          primaryColor: '#4f6ef7',
-          axisLabelColor: '#64748b',
-          detailColor: '#172033',
-          max: 100,
-          axisLabelFontSize: 11,
-          titleFontSize: 14,
-          detailFontSize: 28,
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: '#e8edf5',
-            style: 'solid',
-            radius: 0,
-          },
-          shadow: {
-            color: 'rgba(30,64,175,0.06)',
-            blur: 16,
-          },
-          padding: 10,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: 'CPU占用率（%）',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 100,
-          y: 100,
-        },
-        size: {
-          width: 200,
-          height: 80,
-        },
-        data: [
-          {
-            targetProp: 'data',
-            expression: '{{ ds.thingspanel_system_metrics.data.cpu_usage }}',
-            transform: 'utils.toFixed(value, 2)',
-          },
-        ],
-        grid: {
-          x: 0,
-          y: 3,
-          w: 5,
-          h: 5,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'sa-memory-trend',
-        type: 'chart/echarts-line',
-        props: {
-          primaryColor: '#7c3aed',
-          showLegend: true,
-          showArea: true,
-          areaFillAlpha: 0.12,
-          smooth: true,
-          timeRangePreset: 'all',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: '#e8edf5',
-            style: 'solid',
-            radius: 0,
-          },
-          shadow: {
-            color: 'rgba(30,64,175,0.06)',
-            blur: 16,
-          },
-          padding: 10,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: '内存占用趋势',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 100,
-          y: 100,
-        },
-        size: {
-          width: 200,
-          height: 80,
-        },
-        data: [
-          {
-            targetProp: 'data',
-            expression: '{{ ds.thingspanel_system_metrics_trend.data.memory_usage__history }}',
-          },
-        ],
-        grid: {
-          x: 5,
-          y: 3,
-          w: 10,
-          h: 5,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'sa-disk-trend',
-        type: 'chart/echarts-line',
-        props: {
-          primaryColor: '#f59e0b',
-          showLegend: false,
-          showArea: true,
-          areaFillAlpha: 0.12,
-          smooth: true,
-          timeRangePreset: 'all',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: '#e8edf5',
-            style: 'solid',
-            radius: 0,
-          },
-          shadow: {
-            color: 'rgba(30,64,175,0.06)',
-            blur: 16,
-          },
-          padding: 10,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: '磁盘占用趋势',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 100,
-          y: 100,
-        },
-        size: {
-          width: 200,
-          height: 80,
-        },
-        data: [
-          {
-            targetProp: 'data',
-            expression: '{{ ds.thingspanel_system_metrics_trend.data.disk_usage__history }}',
-          },
-        ],
-        grid: {
-          x: 15,
-          y: 3,
-          w: 9,
-          h: 5,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'sa-help',
-        type: 'interaction/quick-entry-list',
-        props: {
-          title: '',
-          showTitle: true,
-          showDivider: true,
-          titleFontSize: 18,
-          itemTitleFontSize: 16,
-          descriptionFontSize: 13,
-          iconSize: 52,
-          itemPadding: 16,
-          textColor: '#172033',
-          descriptionColor: '#64748b',
-          dividerColor: '#e8edf5',
-          hoverColor: '#f8faff',
-          items: [
-            {
-              id: 'ai-chat',
-              title: 'ThingsPanel 智能问答',
-              description: '查询配置、接入和使用问题',
-              icon: 'bot',
-              iconColor: '#2563eb',
-              iconBackgroundColor: '#eef2ff',
-              url: 'https://aichat.thingspanel.cn/',
-              target: '_blank',
-              disabled: false,
-            },
-            {
-              id: 'docs',
-              title: '官方文档',
-              description: '快速开始和操作手册',
-              icon: 'book-open',
-              iconColor: '#536dfe',
-              iconBackgroundColor: '#f0f2ff',
-              url: 'https://docs.thingspanel.cn/zh-Hans/',
-              target: '_blank',
-              disabled: false,
-            },
-            {
-              id: 'open-source',
-              title: '项目开源地址',
-              description: '查看源码、提交问题和参与贡献',
-              icon: 'github',
-              iconColor: '#334155',
-              iconBackgroundColor: '#f1f5f9',
-              url: 'https://github.com/ThingsPanel',
-              target: '_blank',
-              disabled: false,
-            },
-          ],
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: '#e8edf5',
-            style: 'solid',
-            radius: 0,
-          },
-          shadow: {
-            color: 'rgba(30,64,175,0.06)',
-            blur: 16,
-          },
-          padding: 10,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: '智能问答与文档',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 100,
-          y: 100,
-        },
-        size: {
-          width: 200,
-          height: 80,
-        },
-        data: [],
-        grid: {
-          x: 0,
-          y: 8,
-          w: 8,
-          h: 6,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: '7229451f-ec1a-467f-a116-b9b0f4758bfc',
-        type: 'media/iframe',
-        props: {
-          src: 'https://docs.thingspanel.cn/zh-Hans/',
-          borderWidth: 0,
-          borderColor: '#000000',
-          borderRadius: 0,
-          showHeader: false,
-          showOpenExternal: false,
-          showRefresh: false,
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: 'rgba(148, 163, 184, 0.3)',
-            style: 'solid',
-            radius: 0,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 10,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: 'ThingsPanel官网',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 0,
-          y: 0,
-        },
-        size: {
-          width: 400,
-          height: 300,
-        },
-        data: [],
-        grid: {
-          x: 8,
-          y: 8,
-          w: 8,
-          h: 6,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: '2e245892-8506-45c0-8eda-69f79cbfceb4',
-        type: 'media/video-player',
-        props: {
-          src: 'https://pub-dd72232484fd4c78b094868481918d04.r2.dev/thingspanel-intro.mp4',
-          mode: 'webrtc,mse,hls,mjpeg',
-          autoplay: true,
-          visibilityThreshold: 0,
-          objectFit: 'fill',
-          borderWidth: 0,
-          borderColor: '#000000',
-          borderRadius: 0,
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: 'rgba(148, 163, 184, 0.3)',
-            style: 'solid',
-            radius: 0,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 10,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: '产品介绍',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 0,
-          y: 0,
-        },
-        size: {
-          width: 400,
-          height: 300,
-        },
-        data: [],
-        grid: {
-          x: 16,
-          y: 8,
-          w: 8,
-          h: 6,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-    ]),
-    dataSources: JSON.stringify([
-      {
-        id: 'device_sum',
-        name: '设备统计（超管）',
-        type: 'REST',
-        config: {
-          url: '{{ var.platformApiBaseUrl }}/board/device',
-          method: 'GET',
-          headers: {
-            'x-token': '{{ var.platformToken }}',
-          },
-          params: {},
-          pollingInterval: 0,
-          timeout: 30,
-          auth: {
-            type: 'none',
-          },
-        },
-        transformation: 'return data.data',
-        createdAt: '2026-05-07T08:19:07.385Z',
-        updatedAt: '2026-05-07T12:40:58.098Z',
-        mode: 'auto',
-      },
-      {
-        id: 'thingspanel_tenant_summary',
-        name: 'thingspanel_tenant_summary',
-        type: 'REST',
-        config: {
-          url: '{{ var.platformApiBaseUrl }}/board/tenant',
-          method: 'GET',
-          headers: {
-            'x-token': '{{ var.platformToken }}',
-          },
-          params: {},
-          pollingInterval: 60,
-          timeout: 30,
-          auth: {
-            type: 'none',
-          },
-        },
-        transformation:
-          "\nconst payload = data && typeof data === 'object' && data.data ? data.data : data;\nconst year = new Date().getFullYear();\nconst rows = Array.isArray(payload?.user_list_month) ? payload.user_list_month : [];\nreturn {\n  tenant_total: Number(payload?.user_total ?? 0),\n  tenant_added_yesterday: Number(payload?.user_added_yesterday ?? 0),\n  tenant_added_month: Number(payload?.user_added_month ?? 0),\n  tenant_growth__history: rows.map((row) => ({\n    timestamp: new Date(year, Number(row.mon ?? 1) - 1, 1).toISOString(),\n    value: Number(row.num ?? 0)\n  }))\n};\n",
-      },
-      {
-        id: 'thingspanel_system_metrics_trend',
-        name: 'thingspanel_system_metrics_trend',
-        type: 'REST',
-        config: {
-          url: '{{ var.platformApiBaseUrl }}/system/metrics/history',
-          method: 'GET',
-          headers: {
-            'x-token': '{{ var.platformToken }}',
-          },
-          params: {
-            hours: 24,
-          },
-          pollingInterval: 60,
-          timeout: 30,
-          auth: {
-            type: 'none',
-          },
-        },
-        transformation:
-          "\nconst payload = data && typeof data === 'object' && data.data ? data.data : data;\nconst rows = Array.isArray(payload) ? payload : [];\nconst mapSeries = (usageKey, fallbackKey) => rows.map((row) => ({\n  timestamp: row.timestamp ?? row.time ?? row.created_at,\n  value: Number(row[usageKey] ?? row[fallbackKey] ?? 0)\n}));\nreturn {\n  cpu_usage__history: mapSeries('cpu_usage', 'cpu'),\n  memory_usage__history: mapSeries('memory_usage', 'memory'),\n  disk_usage__history: mapSeries('disk_usage', 'disk')\n};\n",
-      },
-      {
-        id: 'thingspanel_system_metrics',
-        name: '系统资源',
-        type: 'REST',
-        config: {
-          url: '{{ var.platformApiBaseUrl }}/system/metrics/current',
-          method: 'GET',
-          headers: {
-            'x-token': '{{ var.platformToken }}',
-          },
-          params: {},
-          pollingInterval: 60,
-          timeout: 30,
-          auth: {
-            type: 'none',
-          },
-        },
-        transformation:
-          "\nconst payload = data && typeof data === 'object' && data.data ? data.data : data;\nreturn {\n  cpu_usage: Number(payload?.cpu_usage ?? 0),\n  memory_usage: Number(payload?.memory_usage ?? 0),\n  disk_usage: Number(payload?.disk_usage ?? 0)\n};\n",
-        mode: 'auto',
-      },
-      {
-        id: 'thingspanel_device_summary',
-        name: '设备统计',
-        type: 'REST',
-        config: {
-          url: '{{ var.platformApiBaseUrl }}/board/tenant/device/info',
-          method: 'GET',
-          headers: {
-            'x-token': '{{ var.platformToken }}',
-          },
-          params: {},
-          pollingInterval: 60,
-          timeout: 30,
-          auth: {
-            type: 'none',
-          },
-        },
-        transformation:
-          "\nconst payload = data && typeof data === 'object' && data.data ? data.data : data;\nconst total = Number(payload?.device_total ?? 0);\nconst online = Number(payload?.device_on ?? payload?.device_online ?? 0);\nconst activity = Number(payload?.device_activity ?? 0);\nreturn {\n  device_total: total,\n  device_online: online,\n  device_offline: Math.max(0, total - online),\n  device_activity: activity\n};\n",
-      },
-    ]),
-    variables: JSON.stringify([
-      {
-        name: 'platformApiBaseUrl',
-        type: 'string',
-        defaultValue: 'http://localhost:5002/proxy-default',
-      },
-      {
-        name: 'thingsvisApiBaseUrl',
-        type: 'string',
-        defaultValue: 'http://localhost:5002/thingsvis-api',
-      },
-      {
-        name: 'deviceId',
-        type: 'string',
-        defaultValue: '',
-      },
-      {
-        name: 'dateRange',
-        type: 'object',
-        defaultValue: {
-          startTime: '',
-          endTime: '',
-        },
-      },
-    ]),
-  },
+/** Keep the serialized sources functional outside the embedded provider as well. */
+function source(
+  id: string,
+  name: string,
+  path: string,
+  transformation: string,
+  params: Record<string, number> = {},
+) {
+  return {
+    id,
+    name,
+    type: 'REST',
+    mode: 'auto',
+    config: {
+      url: '{{ var.platformApiBaseUrl }}' + path,
+      method: 'GET',
+      headers: { 'x-token': '{{ var.platformToken }}' },
+      params,
+      pollingInterval: 60,
+      timeout: 30,
+      auth: { type: 'none' },
+    },
+    transformation,
+  };
+}
 
-  TENANT_ADMIN: {
-    projectName: '首页项目',
-    dashboardName: '首页看板（租户管理员首页）',
-    version: 539,
+const sources = {
+  device_sum: source('device_sum', '平台设备统计', '/board/device', 'return data?.data ?? data'),
+  thingspanel_tenant_summary: source(
+    'thingspanel_tenant_summary',
+    '租户统计',
+    '/board/tenant',
+    `const payload = data && typeof data === 'object' && data.data ? data.data : data;
+const year = new Date().getFullYear();
+const rows = Array.isArray(payload?.user_list_month) ? payload.user_list_month : [];
+return {
+  tenant_total: Number(payload?.user_total ?? 0),
+  tenant_added_yesterday: Number(payload?.user_added_yesterday ?? 0),
+  tenant_added_month: Number(payload?.user_added_month ?? 0),
+  tenant_growth__history: rows.map((row) => ({
+    timestamp: new Date(year, Number(row.mon ?? 1) - 1, 1).toISOString(),
+    value: Number(row.num ?? 0)
+  }))
+};`,
+    {},
+  ),
+  thingspanel_system_metrics: source(
+    'thingspanel_system_metrics',
+    '系统资源',
+    '/system/metrics/current',
+    `const payload = data && typeof data === 'object' && data.data ? data.data : data;
+return {
+  cpu_usage: Number(payload?.cpu_usage ?? 0),
+  memory_usage: Number(payload?.memory_usage ?? 0),
+  disk_usage: Number(payload?.disk_usage ?? 0)
+};`,
+    {},
+  ),
+  thingspanel_system_metrics_trend: source(
+    'thingspanel_system_metrics_trend',
+    '系统资源趋势',
+    '/system/metrics/history',
+    `const payload = data && typeof data === 'object' && data.data ? data.data : data;
+const rows = Array.isArray(payload) ? payload : [];
+const mapSeries = (usageKey, fallbackKey) => rows.map((row) => ({
+  timestamp: row.timestamp ?? row.time ?? row.created_at,
+  value: Number(row[usageKey] ?? row[fallbackKey] ?? 0)
+}));
+return {
+  cpu_usage__history: mapSeries('cpu_usage', 'cpu'),
+  memory_usage__history: mapSeries('memory_usage', 'memory'),
+  disk_usage__history: mapSeries('disk_usage', 'disk')
+};`,
+    { hours: 24 },
+  ),
+  thingspanel_device_summary: source(
+    'thingspanel_device_summary',
+    '设备统计',
+    '/board/tenant/device/info',
+    `const payload = data && typeof data === 'object' && data.data ? data.data : data;
+const total = Number(payload?.device_total ?? 0);
+const online = Number(payload?.device_on ?? payload?.device_online ?? 0);
+const activity = Number(payload?.device_activity ?? 0);
+return {
+  device_total: total,
+  device_online: online,
+  device_offline: Math.max(0, total - online),
+  device_activity: activity
+};`,
+    {},
+  ),
+  thingspanel_alarm_summary: source(
+    'thingspanel_alarm_summary',
+    '告警设备统计',
+    '/alarm/device/counts',
+    `const payload = data && typeof data === 'object' && data.data ? data.data : data;
+return { alarm_device_total: Number(payload?.alarm_device_total ?? 0) };`,
+    {},
+  ),
+  thingspanel_home_alarm_history: source(
+    'thingspanel_home_alarm_history',
+    '告警列表',
+    '/alarm/info',
+    `const payload = data && typeof data === 'object' && data.data ? data.data : data;
+const rows = Array.isArray(payload?.list)
+  ? payload.list
+  : Array.isArray(payload?.data)
+    ? payload.data
+    : Array.isArray(payload)
+      ? payload
+      : [];
+// Native policies use H/M/L, older alarm records also use numeric or named levels.
+const normalizeLevel = (raw) => {
+  const v = String(raw ?? '').toLowerCase().trim();
+  if (v === 'h' || v === '1' || v === 'critical' || v === 'high' || v === 'serious') return 'critical';
+  if (v === 'm' || v === '2' || v === 'warning' || v === 'medium' || v === 'warn') return 'warning';
+  return 'info';
+};
+// Format ISO/timestamp to HH:mm local time.
+const fmtTime = (raw) => {
+  if (!raw) return '';
+  try {
+    const d = new Date(typeof raw === 'number' && raw < 1e12 ? raw * 1000 : raw);
+    if (isNaN(d.getTime())) return String(raw);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  } catch { return String(raw); }
+};
+const normalizedRows = rows.map((row) => ({
+  ...row,
+  level: normalizeLevel(row?.alarm_level ?? row?.level),
+  title: String(row?.name ?? row?.alarm_name ?? row?.title ?? '') + (row?.state === 'cleared' ? ' · 已恢复' : ''),
+  detail: String(row?.description || row?.content || row?.alarm_description || row?.message || ''),
+  source: String(row?.device_name ?? row?.processor_name ?? row?.processor ?? row?.source ?? ''),
+  time: fmtTime(row?.alarm_time ?? row?.create_at ?? row?.created_at ?? row?.time),
+  status: String(row?.processing_result ?? row?.alarm_status ?? row?.status ?? ''),
+}));
+const latest = normalizedRows[0] ?? null;
+return {
+  alarm_rows: normalizedRows,
+  alarm_total: Number(payload?.total ?? rows.length ?? 0),
+  latest_alarm: latest,
+  unprocessed_alarm_count: payload?.unprocessed_alarm_count !== undefined
+    ? payload.unprocessed_alarm_count
+    : normalizedRows.filter((row) => row.processing_result === 'UND').length,
+  latest_alarm_level: latest?.level ?? 'info',
+  latest_alarm_title: latest?.title ?? '',
+};`,
+    { page: 1, page_size: 10 },
+  ),
+  thingspanel_home_latest_telemetry: source(
+    'thingspanel_home_latest_telemetry',
+    '最近数据上报',
+    '/device/telemetry/latest',
+    `const payload = data && typeof data === 'object' && data.data ? data.data : data;
+const devices = Array.isArray(payload) ? payload : [];
+const latestDevices = devices.map((device) => ({
+  device_id: device?.device_id ?? '',
+  device_name: device?.device_name ?? '',
+  is_online: Number(device?.is_online ?? 0),
+  last_push_time: device?.last_push_time ?? '',
+  telemetry_data: Array.isArray(device?.telemetry_data) ? device.telemetry_data : []
+}));
+// Format ISO/timestamp to HH:mm:ss local time.
+const fmtTime = (raw) => {
+  if (!raw) return '';
+  try {
+    const d = new Date(typeof raw === 'number' && raw < 1e12 ? raw * 1000 : raw);
+    if (isNaN(d.getTime())) return String(raw);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  } catch { return String(raw); }
+};
+const rows = latestDevices.flatMap((device) =>
+  (Array.isArray(device.telemetry_data) ? device.telemetry_data : []).map((item) => ({
+    // Table-ready fields: name / metric / value / time
+    name: device.device_name,
+    metric: String(item?.label ?? item?.key ?? ''),
+    value: item?.unit ? String(item.value ?? '') + ' ' + item.unit : String(item?.value ?? ''),
+    time: fmtTime(device.last_push_time),
+    // Raw fields kept for advanced bindings
+    device_id: device.device_id,
+    key: item?.key ?? '',
+    raw_value: item?.value,
+    is_online: device.is_online,
+  }))
+);
+return {
+  latest_devices: latestDevices,
+  latest_telemetry_rows: rows,
+  latest_device_count: latestDevices.length
+};`,
+    {},
+  ),
+  thingspanel_device_trend: source(
+    'thingspanel_device_trend',
+    '设备在线趋势',
+    '/board/trend',
+    `const payload = data && typeof data === 'object' && data.data ? data.data : data;
+const points = Array.isArray(payload?.points) ? payload.points : Array.isArray(payload) ? payload : [];
+const mapSeries = (field) => points.map((point) => ({
+  timestamp: point.timestamp ?? point.time ?? point.created_at,
+  value: Number(point[field] ?? 0)
+}));
+return {
+  device_total__history: mapSeries('device_total'),
+  device_online__history: mapSeries('device_online'),
+  device_offline__history: mapSeries('device_offline'),
+  device_activity__history: mapSeries('device_online')
+};`,
+    {},
+  ),
+};
+
+type Placement = [x: number, y: number, width: number, height: number];
+
+function binding(
+  targetProp: string,
+  sourceId: keyof typeof sources,
+  field: string,
+  transform?: string,
+) {
+  return {
+    targetProp,
+    expression: '{{ ds.' + sourceId + '.data.' + field + ' }}',
+    ...(transform ? { transform } : {}),
+  };
+}
+
+const gap = 16;
+const rowHeight = 24;
+const canvasWidth = 1440;
+const cols = 24;
+const stepX = (canvasWidth - gap) / cols;
+const stepY = rowHeight + gap;
+
+function widget(
+  id: string,
+  type: string,
+  title: string,
+  [x, y, w, h]: Placement,
+  props: Record<string, unknown>,
+  field?: ReturnType<typeof binding>,
+) {
+  return {
+    id,
+    type,
+    position: { x: Math.round(gap + x * stepX), y: gap + y * stepY },
+    size: { width: Math.round(w * stepX - gap), height: h * stepY - gap },
+    props,
+    data: field ? [field] : [],
+    baseStyle: {
+      stylePreset: 'standard',
+      opacity: 1,
+      // The community host inserts a transparent background if this is omitted.
+      background: { color: 'var(--w-surface, #fff)', opacity: 1 },
+      card: { enabled: true, appearance: 'auto', title, titleFontSize: 16, showSubtitle: false },
+    },
+    grid: { x, y, w, h, static: false, isDraggable: true, isResizable: true },
+  };
+}
+
+function metric(
+  id: string,
+  column: number,
+  title: string,
+  icon: string,
+  sourceId: keyof typeof sources,
+  field: string,
+  status?: string,
+) {
+  return widget(
+    id,
+    'interaction/value-card',
+    '',
+    [column * 6, 0, 6, 4],
+    {
+      value: null,
+      title,
+      suffix: '',
+      precision: 0,
+      icon: 'i-lucide:' + icon,
+      iconPosition: 'right',
+      iconSize: 36,
+      iconColor: status ? 'var(--w-status-' + status + ')' : '',
+      titleFontSize: 14,
+      valueFontSize: 30,
+    },
+    binding('value', sourceId, field),
+  );
+}
+
+function trend(
+  id: string,
+  place: Placement,
+  title: string,
+  sourceId: keyof typeof sources,
+  field: string,
+) {
+  return widget(
+    id,
+    'chart/echarts-line',
+    title,
+    place,
+    {
+      data: [],
+      showLegend: false,
+      showArea: true,
+      smooth: false,
+      timeRangePreset: 'all',
+      seriesName: title.split(' · ')[0],
+    },
+    binding('data', sourceId, field),
+  );
+}
+
+function percent(id: string, title: string, field: ReturnType<typeof binding>) {
+  return widget(
+    id,
+    'chart/echarts-gauge',
+    title,
+    [0, 4, 6, 7],
+    {
+      data: null,
+      max: 100,
+      unit: '%',
+      precision: 1,
+      detailFontSize: 26,
+      primaryColor: 'auto',
+      showPointer: true,
+      showAxisLabels: false,
+      showAxisTicks: false,
+      showSplitLines: true,
+    },
+    field,
+  );
+}
+
+function link(id: string, title: string, description: string, url: string, icon = 'link') {
+  return {
+    id,
+    title,
+    description,
+    url,
+    icon,
+    target: 'auto',
+    iconColor: '',
+    iconBackgroundColor: '',
+  };
+}
+
+function shortcuts(id: string, place: Placement, items: ReturnType<typeof link>[]) {
+  return widget(id, 'interaction/quick-entry-list', '常用入口', place, {
+    items,
+    showTitle: false,
+    showDivider: true,
+    iconSize: 32,
+    itemPadding: 8,
+    itemTitleFontSize: 14,
+    descriptionFontSize: 13,
+    textColor: '',
+    descriptionColor: '',
+    dividerColor: '',
+    hoverColor: '',
+  });
+}
+
+const docs = link(
+  'docs',
+  '产品文档',
+  '查看接入指南和配置示例',
+  'https://docs.thingspanel.cn/zh-Hans/',
+  'book-open',
+);
+const intro = link(
+  'intro',
+  '产品介绍',
+  '观看 ThingsPanel 功能演示',
+  'https://pub-dd72232484fd4c78b094868481918d04.r2.dev/thingspanel-intro.mp4',
+);
+
+const platform = [
+  metric(
+    'sa-tenant-total',
+    0,
+    '租户总数',
+    'building-2',
+    'thingspanel_tenant_summary',
+    'tenant_total',
+  ),
+  metric('sa-device-total', 1, '设备总数', 'server', 'device_sum', 'device_total'),
+  metric('sa-device-online', 2, '在线设备', 'wifi', 'device_sum', 'device_on', 'online'),
+  metric('sa-device-offline', 3, '离线设备', 'wifi-off', 'device_sum', 'device_offline', 'offline'),
+  percent('sa-cpu-gauge', 'CPU 使用率', binding('data', 'thingspanel_system_metrics', 'cpu_usage')),
+  trend(
+    'sa-memory-trend',
+    [6, 4, 9, 7],
+    '内存使用率 · 近 24 小时 (%)',
+    'thingspanel_system_metrics_trend',
+    'memory_usage__history',
+  ),
+  trend(
+    'sa-disk-trend',
+    [15, 4, 9, 7],
+    '磁盘使用率 · 近 24 小时 (%)',
+    'thingspanel_system_metrics_trend',
+    'disk_usage__history',
+  ),
+  widget(
+    'sa-growth',
+    'chart/echarts-bar',
+    '每月新增租户',
+    [0, 11, 16, 8],
+    { data: [], showLegend: false },
+    binding(
+      'data',
+      'thingspanel_tenant_summary',
+      'tenant_growth__history',
+      'return value.map(point => ({ name: (new Date(point.timestamp).getMonth() + 1) + "月", value: point.value }))',
+    ),
+  ),
+  shortcuts(
+    'sa-help',
+    [16, 11, 8, 8],
+    [
+      link(
+        'ai-chat',
+        '智能问答',
+        '查询设备接入和运维问题',
+        'https://aichat.thingspanel.cn/',
+        'bot',
+      ),
+      docs,
+      link(
+        'open-source',
+        '开源项目',
+        '查看源代码和版本更新',
+        'https://github.com/ThingsPanel',
+        'github',
+      ),
+      intro,
+    ],
+  ),
+];
+
+const tenant = [
+  metric('tenant-total', 0, '设备总数', 'server', 'thingspanel_device_summary', 'device_total'),
+  metric(
+    'tenant-online',
+    1,
+    '在线设备',
+    'wifi',
+    'thingspanel_device_summary',
+    'device_online',
+    'online',
+  ),
+  metric(
+    'tenant-offline',
+    2,
+    '离线设备',
+    'wifi-off',
+    'thingspanel_device_summary',
+    'device_offline',
+    'offline',
+  ),
+  metric(
+    'tenant-alerting',
+    3,
+    '告警设备',
+    'bell-ring',
+    'thingspanel_alarm_summary',
+    'alarm_device_total',
+    'warning',
+  ),
+  percent(
+    'tenant-ratio',
+    '设备在线率',
+    binding(
+      'data',
+      'thingspanel_device_summary',
+      'device_online',
+      'return data.device_total > 0 ? Math.min(100, value * 100 / data.device_total) : []',
+    ),
+  ),
+  trend(
+    'tenant-trend',
+    [6, 4, 11, 7],
+    '在线设备趋势',
+    'thingspanel_device_trend',
+    'device_online__history',
+  ),
+  shortcuts(
+    'tenant-links',
+    [17, 4, 7, 7],
+    [
+      link('devices', '设备管理', '接入设备、查看实时数据', '/device/manage'),
+      link('alarms', '告警消息', '查看和处理设备告警', '/alarm/warning-message'),
+      docs,
+      intro,
+      link(
+        'app',
+        '下载移动端',
+        '查看应用下载二维码',
+        'https://pub-dd72232484fd4c78b094868481918d04.r2.dev/app-download-medium.jpeg',
+      ),
+    ],
+  ),
+  widget(
+    'tenant-reports',
+    'basic/table',
+    '最新数据上报',
+    [0, 11, 13, 8],
+    {
+      columns: [
+        { key: 'name', title: '设备名称' },
+        { key: 'metric', title: '指标' },
+        { key: 'value', title: '数值', align: 'right' },
+        { key: 'time', title: '上报时间', align: 'right' },
+      ],
+      data: [],
+      headerFontSize: 13,
+      headerWeight: '600',
+      bodyFontSize: 14,
+      cellPadding: 8,
+      showStripe: false,
+      showBorder: true,
+      scrollEnabled: true,
+    },
+    binding('data', 'thingspanel_home_latest_telemetry', 'latest_telemetry_rows'),
+  ),
+  widget(
+    'tenant-alarms',
+    'custom/alert-list',
+    '最新告警',
+    [13, 11, 11, 8],
+    {
+      items: null,
+      maxItems: 10,
+      autoScroll: false,
+      showTime: true,
+      showSource: true,
+      showDetail: true,
+      titleFontSize: 14,
+      detailFontSize: 13,
+      timeFontSize: 12,
+    },
+    binding('items', 'thingspanel_home_alarm_history', 'alarm_rows'),
+  ),
+];
+
+function dashboard(
+  projectName: string,
+  dashboardName: string,
+  version: number,
+  nodes: ReturnType<typeof widget>[],
+  dataSources: (keyof typeof sources)[],
+): DefaultDashboardConfig {
+  // Mobile uses two compact counters per row, then one panel at a time.
+  // Keep operational data above the resource links on both homepages.
+  let mobileRow = 6;
+  const arranged = [...nodes].sort(
+    (a, b) =>
+      Number(a.type === 'interaction/quick-entry-list') -
+      Number(b.type === 'interaction/quick-entry-list'),
+  );
+  const mobilePositions = new Map(
+    arranged.map((node) => {
+      const { x, h } = node.grid;
+      const counter = node.type === 'interaction/value-card';
+      const mobile = counter
+        ? { x: (x * 2) % cols, y: Math.floor(x / 12) * 3, w: 12, h: 3 }
+        : { x: 0, y: mobileRow, w: cols, h: node.type === 'interaction/quick-entry-list' ? 10 : h };
+      if (!counter) mobileRow += mobile.h;
+      return [node.id, mobile] as const;
+    }),
+  );
+  const responsiveNodes = nodes.map((node) => {
+    const { x, y, w, h } = node.grid;
+    const layouts = { tablet: { x, y, w, h }, mobile: mobilePositions.get(node.id) };
+    return { ...node, grid: { ...node.grid, layouts } };
+  });
+  const rows = Math.max(...nodes.map(({ grid }) => grid.y + grid.h));
+  return {
+    projectName,
+    dashboardName,
+    version,
     canvasConfig: JSON.stringify({
       mode: 'grid',
-      width: 1920,
-      height: 1080,
-      background: {
-        color: '#f7fafc',
-        image: 'http://c.thingspanel.cn/thingsvis-api/uploads/wWFD2ldFbOfpGvqqmRzt6.png',
-        size: 'cover',
-        repeat: 'no-repeat',
-        attachment: 'fixed',
-      },
-      theme: 'dawn',
+      width: canvasWidth,
+      height: rows * stepY + gap,
+      theme: 'violet',
+      responsive: true,
+      gridCols: cols,
+      gridRowHeight: rowHeight,
+      gridGap: gap,
+      padding: gap,
+      background: { color: 'transparent' },
       scaleMode: 'fit-min',
-      previewAlignY: 'center',
-      gridCols: 12,
-      gridRowHeight: 16,
-      gridGap: 8,
-      padding: 10,
+      previewAlignY: 'top',
       gridEnabled: false,
       gridSize: 20,
-      layerOrder: [
-        '68c9ec9d-6bd1-4528-bf74-6d8acce3a47f',
-        'db8cfc25-a033-4d55-a1a0-3cd7a70604c8',
-        '31f83f00-47e8-46aa-80e7-cf30d9ac394e',
-        'a0617113-530c-4aa1-8d34-ecc86718a0e1',
-        'daa90ad4-ad55-4198-a9ac-6ded7535e3d3',
-        '3101370d-f8b8-4b5b-8f87-ac550bcdfcff',
-        'e14415ed-a914-486a-9e22-d49bb6d61c16',
-        'fa4e0bd8-240e-4fed-938e-0022ed78c812',
-        'ccefb744-fb6b-43a8-9a3f-1d0dcf9d9821',
-        'e2e02f34-ebde-4fb9-9bc7-752a54b52a54',
-        'f4cb7bc7-d9d3-4735-94eb-30baa20af069',
-      ],
+      layerOrder: nodes.map(({ id }) => id),
       layerGroups: {},
     }),
-    nodes: JSON.stringify([
-      {
-        id: '68c9ec9d-6bd1-4528-bf74-6d8acce3a47f',
-        type: 'interaction/value-card',
-        props: {
-          title: '设备总数',
-          prefix: '',
-          suffix: '个',
-          subtitle: '',
-          trend: 0,
-          precision: 0,
-          icon: 'i-lucide:server',
-          iconSize: 84,
-          titleFontSize: 16,
-          valueFontSize: 32,
-          suffixFontSize: 20,
-          subtitleFontSize: 12,
-          titleColor: '',
-          valueColor: '',
-          subtitleColor: '',
-          iconColor: '',
-          iconBackgroundColor: '#4858f8',
-          trendUpColor: '',
-          trendDownColor: '',
-          align: 'left',
-          iconPosition: 'left',
-          simulateValueEnabled: false,
-          simulateRange: 20,
-          simulateIntervalMs: 250,
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            style: 'solid',
-            radius: 8,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 0,
-          opacity: 1,
-          card: {
-            enabled: true,
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 0,
-          y: 0,
-        },
-        size: {
-          width: 320,
-          height: 160,
-        },
-        data: [
-          {
-            targetProp: 'value',
-            expression: '{{ ds.thingspanel_device_summary.data.device_total }}',
-          },
-        ],
-        grid: {
-          x: 0,
-          y: 0,
-          w: 3,
-          h: 7,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'db8cfc25-a033-4d55-a1a0-3cd7a70604c8',
-        type: 'interaction/value-card',
-        props: {
-          title: '离线设备数',
-          prefix: '',
-          suffix: '个',
-          subtitle: '',
-          trend: 0,
-          precision: 0,
-          icon: 'i-lucide:globe',
-          iconSize: 84,
-          titleFontSize: 16,
-          valueFontSize: 32,
-          suffixFontSize: 20,
-          subtitleFontSize: 12,
-          titleColor: '',
-          valueColor: '',
-          subtitleColor: '',
-          iconColor: '',
-          iconBackgroundColor: '#fd9c2b',
-          trendUpColor: '',
-          trendDownColor: '',
-          align: 'left',
-          iconPosition: 'left',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            style: 'solid',
-            radius: 8,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 0,
-          opacity: 1,
-          card: {
-            enabled: true,
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 20,
-          y: 20,
-        },
-        size: {
-          width: 320,
-          height: 160,
-        },
-        data: [
-          {
-            targetProp: 'value',
-            expression: '{{ ds.thingspanel_device_summary.data.device_offline }}',
-          },
-        ],
-        grid: {
-          x: 3,
-          y: 0,
-          w: 3,
-          h: 7,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: '31f83f00-47e8-46aa-80e7-cf30d9ac394e',
-        type: 'interaction/value-card',
-        props: {
-          title: '在线设备数',
-          prefix: '',
-          suffix: '个',
-          subtitle: '',
-          trend: 0,
-          precision: 0,
-          icon: 'i-lucide:wifi',
-          iconSize: 84,
-          titleFontSize: 16,
-          valueFontSize: 32,
-          suffixFontSize: 20,
-          subtitleFontSize: 12,
-          titleColor: '',
-          valueColor: '',
-          subtitleColor: '',
-          iconColor: '',
-          iconBackgroundColor: '#2bbb72',
-          trendUpColor: '',
-          trendDownColor: '',
-          align: 'left',
-          iconPosition: 'left',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            style: 'solid',
-            radius: 8,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 0,
-          opacity: 1,
-          card: {
-            enabled: true,
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 40,
-          y: 40,
-        },
-        size: {
-          width: 320,
-          height: 160,
-        },
-        data: [
-          {
-            targetProp: 'value',
-            expression: '{{ ds.thingspanel_device_summary.data.device_online }}',
-          },
-        ],
-        grid: {
-          x: 6,
-          y: 0,
-          w: 3,
-          h: 7,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'a0617113-530c-4aa1-8d34-ecc86718a0e1',
-        type: 'interaction/value-card',
-        props: {
-          title: '告警设备数',
-          prefix: '',
-          suffix: '个',
-          subtitle: '',
-          trend: 0,
-          precision: 0,
-          icon: 'i-lucide:alert-triangle',
-          iconSize: 84,
-          titleFontSize: 16,
-          valueFontSize: 32,
-          suffixFontSize: 20,
-          subtitleFontSize: 12,
-          titleColor: '',
-          valueColor: '',
-          subtitleColor: '',
-          iconColor: '',
-          iconBackgroundColor: '#f73c3a',
-          trendUpColor: '',
-          trendDownColor: '',
-          align: 'left',
-          iconPosition: 'left',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            style: 'solid',
-            radius: 8,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 0,
-          opacity: 1,
-          card: {
-            enabled: true,
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 60,
-          y: 60,
-        },
-        size: {
-          width: 320,
-          height: 160,
-        },
-        data: [
-          {
-            targetProp: 'value',
-            expression: '{{ ds.thingspanel_alarm_summary.data.alarm_device_total }}',
-          },
-        ],
-        grid: {
-          x: 9,
-          y: 0,
-          w: 3,
-          h: 7,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'daa90ad4-ad55-4198-a9ac-6ded7535e3d3',
-        type: 'chart/echarts-line',
-        props: {
-          title: '设备在线趋势',
-          titleAlign: 'left',
-          primaryColor: '',
-          titleColor: '',
-          axisLabelColor: '',
-          showLegend: false,
-          showXAxis: true,
-          showYAxis: true,
-          smooth: true,
-          showArea: true,
-          timeRangePreset: '6h',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: 'rgba(148, 163, 184, 0.3)',
-            style: 'solid',
-            radius: 10,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 16,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: '设备在线趋势',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 0,
-          y: 0,
-        },
-        size: {
-          width: 600,
-          height: 220,
-        },
-        data: [
-          {
-            targetProp: 'data',
-            expression: '{{ ds.thingspanel_device_trend.data.device_online__history }}',
-          },
-        ],
-        grid: {
-          x: 3,
-          y: 7,
-          w: 5,
-          h: 10,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: '3101370d-f8b8-4b5b-8f87-ac550bcdfcff',
-        type: 'custom/alert-list',
-        props: {
-          maxItems: 6,
-          autoScroll: true,
-          scrollSpeed: 'slow',
-          showTime: true,
-          showSource: true,
-          showDetail: true,
-          titleFontSize: 14,
-          detailFontSize: 12,
-          timeFontSize: 11,
-          showTitle: true,
-          title: '设备最新告警',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: 'rgba(148, 163, 184, 0.3)',
-            style: 'solid',
-            radius: 10,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 16,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: '最新告警',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 0,
-          y: 0,
-        },
-        size: {
-          width: 340,
-          height: 280,
-        },
-        data: [
-          {
-            targetProp: 'items',
-            expression: '{{ ds.thingspanel_home_alarm_history.data.alarm_rows }}',
-          },
-        ],
-        grid: {
-          x: 8,
-          y: 17,
-          w: 4,
-          h: 15,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'e14415ed-a914-486a-9e22-d49bb6d61c16',
-        type: 'basic/table',
-        props: {
-          columns: [
-            {
-              key: 'name',
-              title: '设备名称',
-            },
-            {
-              key: 'metric',
-              title: '指标',
-            },
-            {
-              key: 'value',
-              title: '数据值',
-            },
-            {
-              key: 'time',
-              title: '更新时间',
-            },
-          ],
-          showHeader: true,
-          headerFontSize: 14,
-          headerWeight: '400',
-          headerColor: '#ffffff',
-          headerBgColor: '#6965db',
-          bodyFontSize: 13,
-          bodyWeight: '400',
-          bodyColor: '#000000',
-          showBorder: true,
-          showStripe: true,
-          stripeColor: 'auto',
-          cellPadding: 11,
-          showTitle: true,
-          title: '设备最新上报',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: 'rgba(148, 163, 184, 0.3)',
-            style: 'solid',
-            radius: 10,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 16,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: '最新数据上报',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 0,
-          y: 0,
-        },
-        size: {
-          width: 300,
-          height: 160,
-        },
-        data: [
-          {
-            targetProp: 'data',
-            expression: '{{ ds.thingspanel_home_latest_telemetry.data.latest_telemetry_rows }}',
-          },
-        ],
-        grid: {
-          x: 3,
-          y: 17,
-          w: 5,
-          h: 15,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'fa4e0bd8-240e-4fed-938e-0022ed78c812',
-        type: 'chart/echarts-gauge',
-        props: {
-          title: ' ',
-          primaryColor: '',
-          titleColor: '',
-          axisLabelColor: '',
-          detailColor: '',
-          max: 100,
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: 'rgba(148, 163, 184, 0.3)',
-            style: 'solid',
-            radius: 10,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 16,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: '设备在线率',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 0,
-          y: 0,
-        },
-        size: {
-          width: 300,
-          height: 200,
-        },
-        data: [
-          {
-            targetProp: 'data',
-            expression: '{{ ds.thingspanel_device_summary.data.device_online }}',
-            transform:
-              '{\n name: "设备在线率(%)",\n value: utils.toFixed(value / data.device_total * 100, 2)\n}',
-          },
-        ],
-        grid: {
-          x: 0,
-          y: 7,
-          w: 3,
-          h: 10,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'ccefb744-fb6b-43a8-9a3f-1d0dcf9d9821',
-        type: 'media/video-player',
-        props: {
-          src: 'https://pub-dd72232484fd4c78b094868481918d04.r2.dev/thingspanel-intro.mp4',
-          mode: 'webrtc,mse,hls,mjpeg',
-          background: false,
-          visibilityThreshold: 0,
-          objectFit: 'fill',
-          borderWidth: 0,
-          borderColor: '#000000',
-          borderRadius: 0,
-          showTitle: false,
-          title: '产品介绍',
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: 'rgba(148, 163, 184, 0.3)',
-            style: 'solid',
-            radius: 10,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 16,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: '产品介绍',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 0,
-          y: 0,
-        },
-        size: {
-          width: 400,
-          height: 300,
-        },
-        data: [],
-        grid: {
-          x: 10,
-          y: 7,
-          w: 2,
-          h: 10,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'e2e02f34-ebde-4fb9-9bc7-752a54b52a54',
-        type: 'custom/guidance-steps',
-        props: {
-          items: [
-            {
-              title: 'Create device',
-              description:
-                "Let's provision your first device to the platform via UI. Follow the documentation on how to do it:",
-              linkText: 'Devices',
-              linkUrl: '#',
-              actionText: 'How to create Device',
-              actionUrl: '#',
-            },
-            {
-              title: 'Connect device',
-            },
-            {
-              title: 'Create dashboard',
-            },
-          ],
-          themeColor: '#6965db',
-          finishText: '',
-          titleFontSize: 16,
-          descFontSize: 14,
-        },
-        baseStyle: {
-          background: {
-            color: '#ffffff',
-            opacity: 1,
-          },
-          border: {
-            width: 1,
-            color: 'rgba(148, 163, 184, 0.3)',
-            style: 'solid',
-            radius: 10,
-          },
-          shadow: {
-            color: 'rgba(15, 23, 42, 0.08)',
-            blur: 8,
-            offsetX: 0,
-            offsetY: 2,
-          },
-          padding: 16,
-          opacity: 1,
-          card: {
-            enabled: true,
-            title: '操作指引',
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 0,
-          y: 0,
-        },
-        size: {
-          width: 400,
-          height: 600,
-        },
-        data: [],
-        grid: {
-          x: 0,
-          y: 17,
-          w: 3,
-          h: 15,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-      {
-        id: 'f4cb7bc7-d9d3-4735-94eb-30baa20af069',
-        type: 'media/image',
-        props: {
-          dataUrl: 'https://pub-dd72232484fd4c78b094868481918d04.r2.dev/app-download-medium.jpeg',
-          opacity: 1,
-          objectFit: 'fill',
-          cornerRadius: 0,
-          borderColor: 'transparent',
-          borderWidth: 0,
-        },
-        baseStyle: {
-          border: {
-            style: 'solid',
-            radius: 10,
-          },
-          opacity: 1,
-          card: {
-            enabled: false,
-            showSubtitle: false,
-            titleFontSize: 16,
-          },
-        },
-        position: {
-          x: 0,
-          y: 0,
-        },
-        size: {
-          width: 200,
-          height: 200,
-        },
-        data: [],
-        grid: {
-          x: 8,
-          y: 7,
-          w: 2,
-          h: 10,
-          static: false,
-          isDraggable: true,
-          isResizable: true,
-        },
-      },
-    ]),
-    dataSources: JSON.stringify([
-      {
-        id: 'thingspanel_device_summary',
-        name: '设备统计',
-        type: 'REST',
-        config: {
-          url: '{{ var.platformApiBaseUrl }}/board/tenant/device/info',
-          method: 'GET',
-          headers: {
-            'x-token': '{{ var.platformToken }}',
-          },
-          params: {},
-          pollingInterval: 60,
-          timeout: 30,
-          auth: {
-            type: 'none',
-          },
-        },
-        transformation:
-          "\nconst payload = data && typeof data === 'object' && data.data ? data.data : data;\nconst total = Number(payload?.device_total ?? 0);\nconst online = Number(payload?.device_on ?? payload?.device_online ?? 0);\nconst activity = Number(payload?.device_activity ?? 0);\nreturn {\n  device_total: total,\n  device_online: online,\n  device_offline: Math.max(0, total - online),\n  device_activity: activity\n};\n",
-      },
-      {
-        id: 'thingspanel_home_alarm_history',
-        name: 'thingspanel_home_alarm_history',
-        type: 'REST',
-        config: {
-          url: '{{ var.platformApiBaseUrl }}/alarm/info/history',
-          method: 'GET',
-          headers: {
-            'x-token': '{{ var.platformToken }}',
-          },
-          params: {
-            page: 1,
-            page_size: 10,
-          },
-          pollingInterval: 60,
-          timeout: 30,
-          auth: {
-            type: 'none',
-          },
-        },
-        transformation:
-          "\nconst payload = data && typeof data === 'object' && data.data ? data.data : data;\nconst rows = Array.isArray(payload?.list)\n  ? payload.list\n  : Array.isArray(payload?.data)\n    ? payload.data\n    : Array.isArray(payload)\n      ? payload\n      : [];\n// Normalize alarm level code to semantic string.\n// ThingsPanel API uses: 1=critical/high, 2=warning/medium, 3=info/low (or string variants).\nconst normalizeLevel = (raw) => {\n  const v = String(raw ?? '').toLowerCase().trim();\n  if (v === '1' || v === 'critical' || v === 'high' || v === 'serious') return 'critical';\n  if (v === '2' || v === 'warning' || v === 'medium' || v === 'warn') return 'warning';\n  return 'info';\n};\n// Format ISO/timestamp to HH:mm local time.\nconst fmtTime = (raw) => {\n  if (!raw) return '';\n  try {\n    const d = new Date(typeof raw === 'number' && raw < 1e12 ? raw * 1000 : raw);\n    if (isNaN(d.getTime())) return String(raw);\n    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });\n  } catch { return String(raw); }\n};\nconst latest = rows[0] ?? null;\nreturn {\n  alarm_rows: rows.map((row) => ({\n    level: normalizeLevel(row?.alarm_level ?? row?.level),\n    title: String(row?.alarm_name ?? row?.name ?? row?.title ?? ''),\n    detail: String(row?.alarm_description ?? row?.alarm_message ?? row?.message ?? row?.detail ?? ''),\n    source: String(row?.device_name ?? row?.source ?? ''),\n    time: fmtTime(row?.create_time ?? row?.created_at ?? row?.time),\n  })),\n  alarm_total: Number(payload?.total ?? rows.length ?? 0),\n  latest_alarm_level: normalizeLevel(latest?.alarm_level ?? latest?.level),\n  latest_alarm_title: String(latest?.alarm_name ?? latest?.name ?? latest?.title ?? ''),\n};\n",
-      },
-      {
-        id: 'thingspanel_system_metrics',
-        name: 'thingspanel_system_metrics',
-        type: 'REST',
-        config: {
-          url: '{{ var.platformApiBaseUrl }}/system/metrics/current',
-          method: 'GET',
-          headers: {
-            'x-token': '{{ var.platformToken }}',
-          },
-          params: {},
-          pollingInterval: 60,
-          timeout: 30,
-          auth: {
-            type: 'none',
-          },
-        },
-        transformation:
-          "\nconst payload = data && typeof data === 'object' && data.data ? data.data : data;\nreturn {\n  cpu_usage: Number(payload?.cpu_usage ?? 0),\n  memory_usage: Number(payload?.memory_usage ?? 0),\n  disk_usage: Number(payload?.disk_usage ?? 0)\n};\n",
-      },
-      {
-        id: 'thingspanel_home_latest_telemetry',
-        name: '最近数据上报',
-        type: 'REST',
-        config: {
-          url: '{{ var.platformApiBaseUrl }}/device/telemetry/latest',
-          method: 'GET',
-          headers: {
-            'x-token': '{{ var.platformToken }}',
-          },
-          params: {},
-          pollingInterval: 60,
-          timeout: 30,
-          auth: {
-            type: 'none',
-          },
-        },
-        transformation:
-          "\nconst payload = data && typeof data === 'object' && data.data ? data.data : data;\nconst devices = Array.isArray(payload) ? payload : [];\nconst latestDevices = devices.map((device) => ({\n  device_id: device?.device_id ?? '',\n  device_name: device?.device_name ?? '',\n  is_online: Number(device?.is_online ?? 0),\n  last_push_time: device?.last_push_time ?? '',\n  telemetry_data: Array.isArray(device?.telemetry_data) ? device.telemetry_data : []\n}));\n// Format ISO/timestamp to HH:mm:ss local time.\nconst fmtTime = (raw) => {\n  if (!raw) return '';\n  try {\n    const d = new Date(typeof raw === 'number' && raw < 1e12 ? raw * 1000 : raw);\n    if (isNaN(d.getTime())) return String(raw);\n    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });\n  } catch { return String(raw); }\n};\nconst rows = latestDevices.flatMap((device) =>\n  (Array.isArray(device.telemetry_data) ? device.telemetry_data : []).map((item) => ({\n    // Table-ready fields: name / metric / value / time\n    name: device.device_name,\n    metric: String(item?.label ?? item?.key ?? ''),\n    value: item?.unit ? String(item.value ?? '') + ' ' + item.unit : String(item?.value ?? ''),\n    time: fmtTime(device.last_push_time),\n    // Raw fields kept for advanced bindings\n    device_id: device.device_id,\n    key: item?.key ?? '',\n    raw_value: item?.value,\n    is_online: device.is_online,\n  }))\n);\nreturn {\n  latest_devices: latestDevices,\n  latest_telemetry_rows: rows,\n  latest_device_count: latestDevices.length\n};\n",
-      },
-      {
-        id: 'thingspanel_device_trend',
-        name: '设备在线趋势',
-        type: 'REST',
-        config: {
-          url: '{{ var.platformApiBaseUrl }}/board/trend',
-          method: 'GET',
-          headers: {
-            'x-token': '{{ var.platformToken }}',
-          },
-          params: {},
-          pollingInterval: 60,
-          timeout: 30,
-          auth: {
-            type: 'none',
-          },
-        },
-        transformation:
-          "\nconst payload = data && typeof data === 'object' && data.data ? data.data : data;\nconst points = Array.isArray(payload?.points) ? payload.points : Array.isArray(payload) ? payload : [];\nconst mapSeries = (field) => points.map((point) => ({\n  timestamp: point.timestamp ?? point.time ?? point.created_at,\n  value: Number(point[field] ?? 0)\n}));\nreturn {\n  device_total__history: mapSeries('device_total'),\n  device_online__history: mapSeries('device_online'),\n  device_offline__history: mapSeries('device_offline'),\n  device_activity__history: mapSeries('device_online')\n};\n",
-      },
-    ]),
+    nodes: JSON.stringify(responsiveNodes),
+    dataSources: JSON.stringify(dataSources.map((id) => sources[id])),
     variables: JSON.stringify([
-      {
-        name: 'platformApiBaseUrl',
-        type: 'string',
-        defaultValue: 'http://c.thingspanel.cn/api/v1',
-      },
-      {
-        name: 'thingsvisApiBaseUrl',
-        type: 'string',
-        defaultValue: 'http://localhost:5002/thingsvis-api',
-      },
-      {
-        name: 'deviceId',
-        type: 'string',
-        defaultValue: '',
-      },
-      {
-        name: 'dateRange',
-        type: 'object',
-        defaultValue: {
-          startTime: '',
-          endTime: '',
-        },
-      },
+      { name: 'platformApiBaseUrl', type: 'string', defaultValue: '/proxy-default' },
+      { name: 'thingsvisApiBaseUrl', type: 'string', defaultValue: '/thingsvis-api' },
+      { name: 'deviceId', type: 'string', defaultValue: '' },
+      { name: 'dateRange', type: 'object', defaultValue: { startTime: '', endTime: '' } },
     ]),
-  },
+  };
+}
+
+export const DEFAULT_DASHBOARD_CONFIGS: Record<DefaultDashboardRole, DefaultDashboardConfig> = {
+  SUPER_ADMIN: dashboard('超管首页', '超管首页v2', 100, platform, [
+    'device_sum',
+    'thingspanel_tenant_summary',
+    'thingspanel_system_metrics',
+    'thingspanel_system_metrics_trend',
+  ]),
+  TENANT_ADMIN: dashboard('首页项目', '首页看板（租户管理员首页）', 540, tenant, [
+    'thingspanel_device_summary',
+    'thingspanel_alarm_summary',
+    'thingspanel_device_trend',
+    'thingspanel_home_latest_telemetry',
+    'thingspanel_home_alarm_history',
+  ]),
 };

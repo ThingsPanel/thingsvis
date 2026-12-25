@@ -40,6 +40,7 @@
   },
   "runtime": {
     "defaultSeriesName": "Value 1",
+    "noData": "No data available",
     "emptyState": "Add data points or bind a data series"
   }
 }

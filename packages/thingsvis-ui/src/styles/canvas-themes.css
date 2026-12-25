@@ -326,3 +326,14 @@
 }
 [data-widget-density] button:enabled:active { filter: brightness(.94); }
 [data-widget-density] :is(input, select, button):disabled { cursor: not-allowed; }
+
+/* A narrow KPI tile gives the reading priority over its decorative icon. */
+[data-widget-density] [data-value-card-layout="side"] {
+  container-type: inline-size;
+}
+@container (max-width: 176px) {
+  [data-widget-density] [data-value-card-icon-style="line"] { display: none !important; }
+  [data-widget-density] [data-value-card-value] > span:only-child {
+    font-size: min(23cqi, 28px) !important;
+  }
+}

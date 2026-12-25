@@ -91,6 +91,16 @@ describe('grid-mapper utilities', () => {
     expect(cols).toBe(12);
   });
 
+  it('projects alternate layouts without rounding adjacent cards into each other', () => {
+    const tablet = { x: 6, y: 0, w: 6, h: 4 };
+    const mobile = { x: 12, y: 0, w: 12, h: 3 };
+    const raw = { ...tablet, layouts: { tablet, mobile } };
+    expect(scaleGridPositionForResponsive(raw, 24, 24)).toBe(raw);
+    expect(scaleGridPositionForResponsive(raw, 6, 24)).toEqual({ x: 1.5, y: 0, w: 1.5, h: 4 });
+    expect(scaleGridPositionForResponsive(raw, 1, 24)).toEqual({ x: 0.5, y: 0, w: 0.5, h: 3 });
+    expect(scaleGridPositionForResponsive(raw, 2, 24)).toEqual({ x: 1, y: 0, w: 1, h: 3 });
+  });
+
   it('keeps desktop positions and stacks items at the narrow mobile breakpoint', () => {
     const authored = { x: 6, y: 2, w: 6, h: 2 };
 

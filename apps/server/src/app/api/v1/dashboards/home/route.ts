@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveHomeTemplate } from '@/lib/home-template';
 import { prisma } from '@/lib/db';
 import { getSessionUser } from '@/lib/auth-helpers';
 
@@ -7,6 +8,7 @@ function parseDashboard(dashboard: {
   canvasConfig: string;
   nodes: string;
   dataSources: string;
+  variables?: string;
   shareConfig?: string | null;
   [key: string]: unknown;
 }) {
@@ -15,6 +17,7 @@ function parseDashboard(dashboard: {
     canvasConfig: JSON.parse(dashboard.canvasConfig || '{}'),
     nodes: JSON.parse(dashboard.nodes || '[]'),
     dataSources: JSON.parse(dashboard.dataSources || '[]'),
+    variables: JSON.parse(dashboard.variables || '[]'),
   };
 }
 
@@ -41,5 +44,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ data: null });
   }
 
-  return NextResponse.json({ data: parseDashboard(dashboard) });
+  return NextResponse.json({ data: parseDashboard(resolveHomeTemplate(dashboard)) });
 }

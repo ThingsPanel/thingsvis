@@ -40,6 +40,7 @@
   },
   "runtime": {
     "defaultSeriesName": "值1",
+    "noData": "暂无数据",
     "emptyState": "添加数据点或绑定数据序列"
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveHomeTemplate } from '@/lib/home-template';
 import { prisma } from '@/lib/db';
 import { getSessionUser } from '@/lib/auth-helpers';
 import { UpdateDashboardSchema } from '@/lib/validators/dashboard';
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Dashboard not found' }, { status: 404 });
   }
 
-  return NextResponse.json(parseDashboard(dashboard));
+  return NextResponse.json(parseDashboard(resolveHomeTemplate(dashboard)));
 }
 
 // PUT /api/v1/dashboards/:id - Update dashboard (creates version history)

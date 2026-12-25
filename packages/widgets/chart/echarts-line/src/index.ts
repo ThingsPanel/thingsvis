@@ -57,11 +57,14 @@ type RuntimeMessages = {
   runtime?: {
     defaultSeriesName?: string;
     emptyState?: string;
+    noData?: string;
   };
 };
 
-function getRuntimeMessages(locale?: string): RuntimeMessages {
-  return resolveLocaleRecord(localeCatalog, locale) as RuntimeMessages;
+function getRuntimeMessages({ locale, mode }: WidgetOverlayContext): RuntimeMessages {
+  const messages = resolveLocaleRecord(localeCatalog, locale) as RuntimeMessages;
+  if (mode === 'edit' || !messages.runtime?.noData) return messages;
+  return { runtime: { ...messages.runtime, emptyState: messages.runtime.noData } };
 }
 
 function pickSeriesColor(primaryColor: string, colors: WidgetColors): string {
@@ -600,7 +603,7 @@ function renderChart(element: HTMLElement, props: Props, ctx: WidgetOverlayConte
   let currentCtx = ctx;
   let currentProps = props;
   let colors: WidgetColors = resolveWidgetColors(element);
-  let messages = getRuntimeMessages(ctx.locale);
+  let messages = getRuntimeMessages(ctx);
 
   const chart = echarts.init(chartHost);
   chart.setOption(buildOption(currentProps, colors, messages, 1));
@@ -657,7 +660,7 @@ function renderChart(element: HTMLElement, props: Props, ctx: WidgetOverlayConte
       currentProps = nextProps;
       currentCtx = nextCtx;
       colors = resolveWidgetColors(element);
-      messages = getRuntimeMessages(currentCtx.locale);
+      messages = getRuntimeMessages(currentCtx);
 
       scheduleResize();
     },

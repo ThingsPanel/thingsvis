@@ -218,11 +218,23 @@ export function getEffectiveCols(
  * Authored coordinates remain untouched; this is only a render-time projection.
  */
 export function scaleGridPositionForResponsive(
-  raw: { x: number; y: number; w: number; h: number },
+  raw: Pick<GridPosition, 'x' | 'y' | 'w' | 'h' | 'layouts'>,
   effectiveCols: number,
   maxCols: number,
 ): { x: number; y: number; w: number; h: number } {
   if (effectiveCols === maxCols) return raw;
+  // Project authored edges without rounding widths independently. For example,
+  // four equal tiles need 1.5 display columns each at the six-column breakpoint.
+  const layout = effectiveCols <= 2 ? raw.layouts?.mobile : raw.layouts?.tablet;
+  if (layout && layout.w > 0 && layout.h > 0 && layout.x >= 0 && layout.y >= 0 &&
+      layout.x + layout.w <= maxCols && maxCols > 0) {
+    return {
+      x: (layout.x * effectiveCols) / maxCols,
+      y: layout.y,
+      w: (layout.w * effectiveCols) / maxCols,
+      h: layout.h,
+    };
+  }
   if (effectiveCols <= 2) {
     return { x: 0, y: raw.y, w: Math.max(1, effectiveCols), h: raw.h };
   }
