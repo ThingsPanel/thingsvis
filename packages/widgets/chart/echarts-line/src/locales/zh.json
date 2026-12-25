@@ -9,6 +9,7 @@
           "titleAlign": "标题对齐",
           "showLegend": "显示图例",
           "showXAxis": "显示 X 轴",
+          "scaleYAxis": "Y 轴适应数据范围",
           "showYAxis": "显示 Y 轴",
           "seriesName": "系列名称",
           "timeRangePreset": "时间范围",

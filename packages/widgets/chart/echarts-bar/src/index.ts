@@ -130,7 +130,7 @@ function normalizeCategoryData(data: Props['data']) {
         const value = record.value ?? record.y;
         const numericValue = typeof value === 'number' ? value : Number(value);
         if (name != null && Number.isFinite(numericValue)) {
-          return [{ name: formatCategoryLabel(name) || `项 ${index + 1}`, value: numericValue }];
+          return [{ name: formatCategoryLabel(name) || `项 ${index + 1}`, value: numericValue, statusColor: record.statusColor }];
         }
       }
 
@@ -173,6 +173,15 @@ function buildOption(props: Props, colors: WidgetColors, scale: number = 1): ech
   } = props;
   const normalizedData = normalizeCategoryData(data);
   const hasData = normalizedData.length > 0;
+  const statusColors = new Map([
+    ['critical', colors.statusCritical],
+    ['warning', colors.statusWarning],
+    ['info', colors.statusInfo],
+  ]);
+  const barColors = normalizedData.map((entry) =>
+    'statusColor' in entry ? statusColors.get(String(entry.statusColor)) : undefined,
+  );
+  const hasStatus = barColors.some(Boolean);
 
   const resolvedAxisLabelColor = resolveLayeredColor({
     instance: axisLabelColor,
@@ -232,7 +241,7 @@ function buildOption(props: Props, colors: WidgetColors, scale: number = 1): ech
       left: padding,
       right: padding,
       bottom: padding + legendSpace,
-      top: padding,
+      top: hasStatus ? padding + 16 : padding,
       containLabel: true,
     },
     dataset: hasData
@@ -251,6 +260,7 @@ function buildOption(props: Props, colors: WidgetColors, scale: number = 1): ech
     yAxis: {
       show: showYAxis !== false,
       type: 'value',
+      minInterval: hasStatus ? 1 : undefined,
       splitLine: { lineStyle: { color: splitLineColor } },
       axisLabel: { color: resolvedAxisLabelColor, fontSize: yLabelFontSize },
       axisLine: { show: true, lineStyle: { color: splitLineColor } },
@@ -261,8 +271,10 @@ function buildOption(props: Props, colors: WidgetColors, scale: number = 1): ech
           {
             type: 'bar',
             encode: { x: 'name', y: 'value', tooltip: ['value'] },
+            barMaxWidth: hasStatus ? 38 : undefined,
+            label: { show: hasStatus, position: 'top', color: resolvedAxisLabelColor },
             itemStyle: {
-              color: gradientColor,
+              color: hasStatus ? ({ dataIndex }) => barColors[dataIndex] ?? seriesColor : gradientColor,
               borderRadius: [4, 4, 0, 0],
             },
           },
@@ -304,7 +316,7 @@ export const Main = defineWidget({
             const minDim = Math.min(cw, ch);
             const scale = Math.max(0.6, Math.min(1.5, minDim / 300));
             chart.setOption(buildOption(currentProps, colors, scale), {
-              replaceMerge: ['dataset', 'series', 'xAxis', 'yAxis'],
+              replaceMerge: ['dataset', 'series', 'xAxis', 'yAxis', 'graphic'],
             });
           }
         });

@@ -9,6 +9,7 @@
           "titleAlign": "Title Alignment",
           "showLegend": "Show Legend",
           "showXAxis": "Show X Axis",
+          "scaleYAxis": "Fit Y axis to data",
           "showYAxis": "Show Y Axis",
           "seriesName": "Series Name",
           "timeRangePreset": "Time Range",

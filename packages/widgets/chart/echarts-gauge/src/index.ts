@@ -141,9 +141,18 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
     axisLabelFontSize, titleFontSize, detailFontSize,
   } = props;
 
+  // A full, ungraduated gauge is a progress ring. Keep the regular dial layout otherwise.
+  const ring =
+    startAngle - endAngle === 360 &&
+    !showPointer &&
+    !showAxisLabels &&
+    !showAxisTicks &&
+    !showSplitLines &&
+    showProgress &&
+    colorMode === 'single';
   const accentColor = resolveLayeredColor({
     instance: primaryColor,
-    theme: colors.series[0] ?? colors.primary,
+    theme: ring ? colors.primary : colors.series[0] ?? colors.primary,
     fallback: LEGACY_DEFAULT_PRIMARY,
     inheritValues: [LEGACY_DEFAULT_PRIMARY],
   });
@@ -200,11 +209,13 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
   const thresholdColors = buildThresholdColors(effectiveThresholds, rangeMin, rangeMax, axisLineColor);
   const activeThreshold = hasData ? resolveThreshold(val, effectiveThresholds, rangeMin, rangeMax) : null;
   const currentColor = colorMode !== 'single' && activeThreshold ? activeThreshold.color : accentColor;
+  const progressWidth = Math.round((ring ? 18 : 12) * scale);
   const detailFormatter = (value: number) => {
     const formatted = precision === null ? String(value) : value.toFixed(precision);
     return `${formatted}${displayUnit}`;
   };
   const displayName = colorMode === 'aqi' ? (activeThreshold?.label ?? '') : itemName;
+  const titleColor = colorMode === 'aqi' && activeThreshold ? activeThreshold.color : resolvedAxisLabelColor;
 
   return {
     backgroundColor: 'transparent',
@@ -228,8 +239,8 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
       ? [
           {
             type: 'gauge',
-            center: ['50%', '54%'],
-            radius: '76%',
+            center: ['50%', ring ? '50%' : '54%'],
+            radius: ring ? '78%' : '76%',
             startAngle,
             endAngle,
             min: rangeMin,
@@ -237,15 +248,16 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
             splitNumber,
             axisLine: {
               lineStyle: {
-                width: Math.round(8 * scale),
+                width: ring ? progressWidth : Math.round(8 * scale),
                 color: thresholdColors,
               },
             },
             progress: {
               show: showProgress,
-              width: Math.round(12 * scale),
+              width: progressWidth,
+              roundCap: ring && val > rangeMin && val < rangeMax,
               itemStyle: {
-                color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                color: ring ? accentColor : new echarts.graphic.LinearGradient(0, 0, 1, 0, [
                   { offset: 0, color: currentColor },
                   { offset: 1, color: colorMode !== 'single' && activeThreshold ? activeThreshold.color : accentTailColor },
                 ]),
@@ -286,7 +298,7 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
               formatter: (value: number) => String(value),
             },
             anchor: {
-              show: true,
+              show: showPointer,
               showAbove: true,
               size: Math.round(14 * scale),
               itemStyle: {
@@ -299,15 +311,16 @@ export function buildOption(props: Props, colors: WidgetColors, scale: number = 
             },
             title: {
               show: true,
-              offsetCenter: [0, '48%'],
+              offsetCenter: [0, ring ? '23%' : '48%'],
               fontSize: gaugeTitleFontSize,
-              color: colorMode === 'aqi' && activeThreshold ? activeThreshold.color : resolvedAxisLabelColor,
+              color: ring ? colors.textSecondary : titleColor,
+              ...(ring ? { width: Math.round(175 * scale), overflow: 'truncate' as const } : {}),
               fontWeight: colorMode === 'aqi' ? 'bold' : 'normal',
               opacity: 1,
             },
             detail: {
               valueAnimation: false,
-              offsetCenter: [0, '76%'],
+              offsetCenter: [0, ring ? (displayName ? '-12%' : '0%') : '76%'],
               formatter: detailFormatter,
               color: colorMode !== 'single' && activeThreshold ? activeThreshold.color : resolvedDetailColor,
               fontSize: gaugeDetailFontSize,
@@ -352,7 +365,7 @@ export const Main = defineWidget({
             const minDim = Math.min(cw, ch);
             const scale = Math.max(0.6, Math.min(1.5, minDim / 300));
             chart.setOption(buildOption(currentProps, colors, scale), {
-              replaceMerge: ['dataset', 'series'],
+              replaceMerge: ['dataset', 'series', 'graphic'],
             });
           }
         });
@@ -387,7 +400,7 @@ export const Main = defineWidget({
         currentProps = newProps;
         colors = resolveWidgetColors(element);
 
-        chart.setOption(buildOption(currentProps, colors), { replaceMerge: ['dataset', 'series'] });
+        chart.setOption(buildOption(currentProps, colors), { replaceMerge: ['dataset', 'series', 'graphic'] });
 
         if (newCtx.size) {
           scheduleResize();

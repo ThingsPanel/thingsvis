@@ -159,7 +159,7 @@ function renderList(element: HTMLElement, props: Props, colors: WidgetColors, lo
       : `box-shadow:0 0 0 6px ${withAlpha(accent, 0.14)};`;
 
     const source = props.showSource && item.source ? `
-      <span style="color:${metaColor};font-size:${props.timeFontSize}px;min-width:0;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.source)}</span>
+      <span style="color:${metaColor};font-size:${props.timeFontSize}px;min-width:0;flex-shrink:0;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.source)}</span>
     ` : "";
     const timeText = formatTimeStr(item.time);
     const time = props.showTime && timeText ? `

@@ -375,7 +375,9 @@ function buildOption(
     fallback: colors.fg,
   });
   const splitLineColor = colors.axis;
-  const baseSeriesColor = pickSeriesColor(primaryColor, colors);
+  // Canvas gradients require a resolved colour rather than a CSS variable.
+  const useAccent = primaryColor === 'var(--w-primary)';
+  const baseSeriesColor = useAccent ? colors.primary : pickSeriesColor(primaryColor, colors);
   const padding = Math.round(CHART_PADDING * scale);
   const xLabelFontSize = scaledChartFontSize(xAxisFontSize, scale);
   const yLabelFontSize = scaledChartFontSize(yAxisFontSize, scale);
@@ -411,7 +413,7 @@ function buildOption(
   const getSeriesColor = (index: number) =>
     index === 0
       ? baseSeriesColor
-      : (colors.series[index] ?? colors.series[index % colors.series.length] ?? baseSeriesColor);
+      : (useAccent && index === 1 ? colors.series[3] : colors.series[index] ?? baseSeriesColor);
   const buildSeriesData = (normalized: NormalizedSingleLineData) => {
     if (isTimeSeries) {
       if (hasData && normalized.mode === 'time') {
@@ -517,11 +519,14 @@ function buildOption(
       left: 'auto',
       selectedMode: true,
       icon: 'roundRect',
+      itemWidth: 12,
+      itemHeight: 8,
       textStyle: { color: resolvedAxisLabelColor, fontSize: legendTextFontSize },
     },
     grid: {
       left: 10,
-      right: 10,
+      // A time tick can be centred on the final point at the right edge.
+      right: isTimeSeries && showXAxis ? Math.max(10, Math.ceil(xLabelFontSize * 1.6)) : 10,
       top: 10 + legendTopSpace,
       // containLabel already accounts for the X-axis labels. Adding the label
       // space here as well leaves an excessive blank area below the chart.
@@ -532,6 +537,7 @@ function buildOption(
     yAxis: {
       show: showYAxis !== false,
       type: 'value',
+      scale: props.scaleYAxis,
       min: hasData ? undefined : 0,
       max: hasData ? undefined : 1,
       splitLine: { lineStyle: { color: splitLineColor } },
@@ -545,7 +551,7 @@ function buildOption(
       const seriesName = name.trim() || defaultSeriesName;
       const areaGradient = showArea
         ? new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: withAlpha(seriesColor, 0.5) },
+            { offset: 0, color: withAlpha(seriesColor, useAccent ? 0.26 : 0.5) },
             { offset: 1, color: withAlpha(seriesColor, 0) },
           ])
         : undefined;

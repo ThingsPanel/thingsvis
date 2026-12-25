@@ -336,4 +336,23 @@
   [data-widget-density] [data-value-card-value] > span:only-child {
     font-size: min(23cqi, 28px) !important;
   }
+  [data-widget-density] [data-value-card-icon-style="tinted"] {
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+  }
+  [data-widget-density] [data-value-card-icon-style="tinted"] svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@container (max-width: 126px) {
+  [data-widget-density] [data-value-card-icon-style="tinted"] { display: none !important; }
+}
+@container (min-width: 220px) {
+  [data-widget-density] [data-value-card-side-row]:has(> [data-value-card-icon-style="tinted"]) {
+    box-sizing: border-box;
+    padding-inline: clamp(8px, 12cqi - 16px, 40px);
+    gap: 16px !important;
+  }
 }

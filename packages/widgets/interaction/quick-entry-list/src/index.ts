@@ -6,6 +6,10 @@ import { metadata } from './metadata';
 import { PropsSchema, type Props, type QuickEntryItem } from './schema';
 
 const ICON_PATHS: Record<string, string> = {
+  server: '<rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.1M6 17.5h.1"/>',
+  bell: '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 8H4c0-2 2-3 2-8Zm4 11a2.5 2.5 0 0 0 4 0"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
   bot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M8 22v-3M16 22v-3M5 12H3M21 12h-2"/>',
   'book-open': '<path d="M2 4.5A2.5 2.5 0 0 1 4.5 2H11v18H4.5A2.5 2.5 0 0 0 2 22V4.5Z"/><path d="M22 4.5A2.5 2.5 0 0 0 19.5 2H13v18h6.5A2.5 2.5 0 0 1 22 22V4.5Z"/>',
   github: '<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3.28-.36 6.72-1.61 6.72-7.25A5.7 5.7 0 0 0 19.2 3.3 5.3 5.3 0 0 0 19.05 0S17.86-.38 15 1.5a13.4 13.4 0 0 0-7 0C5.14-.38 3.95 0 3.95 0A5.3 5.3 0 0 0 3.8 3.3a5.7 5.7 0 0 0-1.52 3.95c0 5.63 3.44 6.88 6.72 7.25A4.8 4.8 0 0 0 8 18v4"/><path d="M8 19c-3 .92-3-1.5-4-2"/>',

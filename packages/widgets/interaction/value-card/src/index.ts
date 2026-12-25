@@ -146,10 +146,15 @@ function renderIconBadgeFrame(contentHtml: string, badgeSize: number): string {
   `;
 }
 
-function renderLineIconFrame(contentHtml: string, iconSize: number, iconColor: string): string {
+function renderLineIconFrame(
+  contentHtml: string,
+  iconSize: number,
+  iconColor: string,
+  background: string,
+): string {
   return `
     <div
-      data-value-card-icon-style="line"
+      data-value-card-icon-style="${background === 'transparent' ? 'line' : 'tinted'}"
       aria-hidden="true"
       style="
         width: ${iconSize}px;
@@ -160,6 +165,8 @@ function renderLineIconFrame(contentHtml: string, iconSize: number, iconColor: s
         justify-content: center;
         flex-shrink: 0;
         color: ${iconColor};
+        background: ${background};
+        border-radius: var(--w-card-radius, 6px);
         overflow: hidden;
       "
     >
@@ -171,6 +178,31 @@ function renderLineIconFrame(contentHtml: string, iconSize: number, iconColor: s
 // ============================================================================
 // Render helpers
 // ============================================================================
+// History is optional. Never interpolate missing samples or substitute a demo series.
+function renderSparkline(history: Props['sparkline']): string {
+  if (!Array.isArray(history) || history.length < 2) return '';
+  const values = history
+    .slice(-120)
+    .map((entry) => (typeof entry === 'number' ? entry : entry?.value));
+  if (!values.every(Number.isFinite)) return '';
+  const low = Math.min(...values);
+  const range = Math.max(...values) - low;
+  const points = values
+    .map((value, i) => {
+      const x = (100 * i) / (values.length - 1);
+      const y = range ? 31 - ((value - low) * 28) / range : 18;
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    })
+    .join(' ');
+  return `<svg data-value-card-sparkline aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"
+    style="width:37%;max-width:146px;height:42px;flex:none;align-self:flex-end;overflow:visible">
+    <polygon points="0,40 ${points} 100,40" fill="currentColor" opacity=".22"
+      style="mask-image:linear-gradient(black,transparent)"/>
+    <polyline points="${points}" fill="none" stroke="currentColor" stroke-width="1.7"
+      vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`;
+}
+
 function renderTrendBadge(
   trend: number,
   fontSize: number,
@@ -239,14 +271,16 @@ function renderCard(
     align,
   } = props;
 
-  const titleSize = titleFontSize;
-  const mainValueSize = valueFontSize;
+  const corner = iconPosition === 'topRight';
+  const compact = corner && (element.clientWidth < 180 || element.clientHeight < 95);
+  const titleSize = compact ? Math.min(titleFontSize, 14) : titleFontSize;
+  const mainValueSize = compact ? Math.min(valueFontSize, 24) : valueFontSize;
   const unitSize = suffixFontSize;
   // Older device-model presets persisted the model unit in `unit`, while the
   // card renderer only displayed `suffix` (whose default is "元"). Prefer the
   // model unit when present so existing cards stay truthful without migration.
   const displaySuffix = unit?.trim() || suffix;
-  const subTitleSize = subtitleFontSize;
+  const subTitleSize = compact ? Math.min(subtitleFontSize, 12) : subtitleFontSize;
   const contentGap = 8;
   const titleColor = resolveLayeredColor({
     instance: titleColorProp,
@@ -302,31 +336,35 @@ function renderCard(
   let iconComponent: LucideIcons.LucideIcon | null = null;
   let iconGlyphSize = 0;
   const hasSideIconPosition = iconPosition === 'left' || iconPosition === 'right';
+  const sideBackground = iconBackgroundColorProp?.trim() ? iconBackgroundColor : 'transparent';
   if (icon) {
-    const resolvedIconSize = Math.max(iconSize, MIN_ICON_BADGE_SIZE);
+    const resolvedIconSize = compact ? 22 : Math.max(iconSize, MIN_ICON_BADGE_SIZE);
+    const glyphRatio = sideBackground === 'transparent' ? 0.72 : 0.52;
     iconGlyphSize = Math.max(
       MIN_ICON_GLYPH_SIZE,
-      Math.round(resolvedIconSize * (hasSideIconPosition ? 0.72 : 0.58)),
+      Math.round(resolvedIconSize * (hasSideIconPosition || corner ? glyphRatio : 0.58)),
     );
     iconComponent = resolveIconComponent(icon);
 
     if (iconComponent) {
       const iconSlotHtml = `<div data-value-card-icon-slot="true" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:${iconColor};"></div>`;
-      iconHtml = hasSideIconPosition
-        ? renderLineIconFrame(iconSlotHtml, resolvedIconSize, iconColor)
-        : renderIconBadgeFrame(iconSlotHtml, resolvedIconSize)
-            .replace('color: currentColor;', `color: ${iconColor};`)
-            .replace('background: currentColor;', `background: ${iconBackgroundColor};`);
+      iconHtml =
+        hasSideIconPosition || corner
+          ? renderLineIconFrame(iconSlotHtml, resolvedIconSize, iconColor, sideBackground)
+          : renderIconBadgeFrame(iconSlotHtml, resolvedIconSize)
+              .replace('color: currentColor;', `color: ${iconColor};`)
+              .replace('background: currentColor;', `background: ${iconBackgroundColor};`);
     } else {
       const iconLabel = iconLabelFromValue(icon);
       if (iconLabel) {
         const fontSize = Math.max(MIN_ICON_FONT_SIZE, Math.round(resolvedIconSize * 0.42));
         const iconLabelHtml = `<span style="font-size:${fontSize}px;font-weight:700;letter-spacing:0.04em;color:${iconColor};">${escapeHtml(iconLabel)}</span>`;
-        iconHtml = hasSideIconPosition
-          ? renderLineIconFrame(iconLabelHtml, resolvedIconSize, iconColor)
-          : renderIconBadgeFrame(iconLabelHtml, resolvedIconSize)
-              .replace('color: currentColor;', `color: ${iconColor};`)
-              .replace('background: currentColor;', `background: ${iconBackgroundColor};`);
+        iconHtml =
+          hasSideIconPosition || corner
+            ? renderLineIconFrame(iconLabelHtml, resolvedIconSize, iconColor, sideBackground)
+            : renderIconBadgeFrame(iconLabelHtml, resolvedIconSize)
+                .replace('color: currentColor;', `color: ${iconColor};`)
+                .replace('background: currentColor;', `background: ${iconBackgroundColor};`);
       }
     }
   }
@@ -348,6 +386,7 @@ function renderCard(
   const titleHtml = `
     <div data-value-card-title="true" style="
       font-size: ${titleSize}px;
+      font-weight: ${corner ? 500 : 400};
       color: ${titleColor};
       line-height: 1.25;
       white-space: nowrap;
@@ -381,7 +420,7 @@ function renderCard(
       `
           : ''
       }
-      <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; font-size: ${mainValueSize}px; font-weight: 600; color: ${valueColor};">
+      <span title="${escapeHtml(displayValue)}" style="min-width:0; overflow:hidden; text-overflow:ellipsis; font-size: ${mainValueSize}px; font-weight: 600; color: ${valueColor};">
         ${escapeHtml(displayValue)}
       </span>
       ${
@@ -397,7 +436,7 @@ function renderCard(
   `;
   const subtitleHtml = subtitle
     ? `
-    <div data-value-card-subtitle="true" style="
+    <div data-value-card-subtitle="true" title="${escapeHtml(subtitle)}" style="
       font-size: ${subTitleSize}px;
       color: ${subtitleColor};
       line-height: 1.25;
@@ -410,6 +449,10 @@ function renderCard(
     </div>
   `
     : '';
+  const history =
+    element.clientWidth >= 220 && element.clientHeight >= 86
+      ? renderSparkline(props.sparkline)
+      : '';
   const textContentHtml = `
     <div data-value-card-content="true" style="
       min-width: 0;
@@ -424,6 +467,7 @@ function renderCard(
       ${titleHtml}
       ${valueHtml}
       ${hasSideIcon && trendHtml ? trendHtml : ''}
+      ${element.clientHeight >= 140 ? history : ''}
       ${subtitleHtml}
     </div>
   `;
@@ -431,8 +475,32 @@ function renderCard(
   // Row 1 visibility: only render when icon or trend exists
   const hasRow1 = !hasSideIcon && (iconHtml || trendHtml);
 
-  // HTML Structure — 4-row layout per spec v2
-  element.innerHTML = `
+  const showFootnote = element.clientHeight >= (compact ? 74 : 98) && (subtitleHtml || trendHtml);
+  const cornerLayout = `
+    <div data-value-card-layout="summary" style="height:100%;display:flex;flex-direction:column;
+        justify-content:center;gap:${compact ? (element.clientHeight < 90 ? 3 : 12) : 10}px;color:${iconColor};">
+      <div style="display:flex;align-items:center;gap:8px">
+        ${titleHtml}
+        ${element.clientWidth < 115 || element.clientHeight < 68 ? '' : iconHtml}
+      </div>
+      <div style="display:flex;align-items:end;gap:8px;min-width:0">
+        <div style="display:flex;flex-direction:column;min-width:0;flex:1;gap:${compact ? 3 : 9}px">
+          ${valueHtml}
+          ${
+            showFootnote
+              ? `
+            <div style="display:flex;align-items:center;gap:5px;min-width:0">
+              ${subtitleHtml}${trendHtml}
+            </div>`
+              : ''
+          }
+        </div>
+        ${history}
+      </div>
+    </div>`;
+  element.innerHTML = corner
+    ? cornerLayout
+    : `
     <div data-value-card-layout="${hasSideIcon ? 'side' : 'stacked'}" style="
       width: 100%;
       height: 100%;
@@ -487,6 +555,7 @@ function renderCard(
       ${titleHtml}
       ${valueHtml}
       ${subtitleHtml}
+      ${history}
       `
           : ''
       }

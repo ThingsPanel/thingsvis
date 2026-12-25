@@ -47,6 +47,33 @@ describe.each(Object.entries(DEFAULT_DASHBOARD_CONFIGS))('%s homepage', (_role, 
     },
   );
 
+  it('keeps the count, unit and secondary information in the same card', () => {
+    const cards = JSON.parse(template.nodes).filter(
+      (node: { type: string }) => node.type === 'interaction/value-card',
+    );
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      expect(card.props.iconPosition).toBe('topRight');
+      expect(card.props.suffix).toBe(card.id === 'sa-tenant-total' ? '户' : '台');
+      expect(card.data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ targetProp: 'value' }),
+          expect.objectContaining({ targetProp: 'subtitle' }),
+        ]),
+      );
+    }
+  });
+
+  it('keeps the four counters aligned in two rows on mobile', () => {
+    const counters = nodes.slice(0, 4).map(({ grid }) => grid.layouts.mobile);
+    expect(counters).toEqual([
+      { x: 0, y: 0, w: 12, h: 3 },
+      { x: 12, y: 0, w: 12, h: 3 },
+      { x: 0, y: 3, w: 12, h: 3 },
+      { x: 12, y: 3, w: 12, h: 3 },
+    ]);
+  });
+
   it('leaves a custom layout untouched even with the old default name and revision', () => {
     const saved = {
       ...template,

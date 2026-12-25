@@ -32,6 +32,7 @@ export const PropsSchema = z.object({
     .describe('props.timeFormat'),
 
   /** 显示Y轴刻度 */
+  scaleYAxis: z.boolean().default(false).describe('props.scaleYAxis'),
   showYAxis: z.boolean().default(true).describe('props.showYAxis'),
 
   /** 系列名称（图例与悬浮提示中的「数值」文案；留空则用内置默认） */

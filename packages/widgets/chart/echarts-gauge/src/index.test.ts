@@ -27,6 +27,28 @@ describe('echarts gauge compatibility', () => {
     expect(series.axisLine.lineStyle.color).toEqual([[1, colors.axis]]);
   });
 
+  it.each([0, 92.7, 100])('centres a full progress ring at %s percent without a dial anchor', (data) => {
+    const props = {
+      ...getDefaultProps(),
+      data,
+      startAngle: 90,
+      endAngle: -270,
+      primaryColor: 'auto',
+      showPointer: false,
+      showAxisLabels: false,
+      showAxisTicks: false,
+      showSplitLines: false,
+      precision: 1,
+      unit: '%',
+    };
+    const series = firstSeries(buildOption(props, { ...colors, primary: '#5b5bd6' }));
+    expect(series.anchor.show).toBe(false);
+    expect(series.progress.itemStyle.color).toBe('#5b5bd6');
+    expect(series.progress.width).toBe(series.axisLine.lineStyle.width);
+    expect(series.detail.offsetCenter).toEqual([0, '0%']);
+    expect(series.detail.formatter(data)).toBe(data.toFixed(1) + '%');
+  });
+
   it('maps thresholds to colored axis segments and active colors', () => {
     const option = buildOption({
       ...getDefaultProps(),

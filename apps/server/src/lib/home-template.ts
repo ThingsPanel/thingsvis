@@ -4,7 +4,7 @@ import {
   type DefaultDashboardRole,
 } from '@/constants/default-dashboards';
 
-// Fingerprints of the exact serialized templates shipped before Iris (6d5862e3).
+// Fingerprints of the exact serialized templates shipped with previous releases.
 // A renamed/edited dashboard, even one with a matching version, must stay untouched.
 const previousHomes = [
   {
@@ -16,6 +16,16 @@ const previousHomes = [
     role: 'TENANT_ADMIN',
     version: 539,
     fingerprint: 'fe953a4bf9b0cdbbdb19be23fd89b283f74976fa78b9fdbc5f3b912cf58fe179',
+  },
+  {
+    role: 'SUPER_ADMIN',
+    version: 100,
+    fingerprint: '87964d8e2f808a8997dd49f19762c5bb309c571664723303c221be8ee8f712f7',
+  },
+  {
+    role: 'TENANT_ADMIN',
+    version: 540,
+    fingerprint: 'bb16d4313f3e59afada9bc1f2afc1f3dbfe4c0649cf5f8995deb2b7baad3cb10',
   },
 ] satisfies Array<{ role: DefaultDashboardRole; version: number; fingerprint: string }>;
 

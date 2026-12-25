@@ -244,21 +244,28 @@ const cols = 24;
 const stepX = (canvasWidth - gap) / cols;
 const stepY = rowHeight + gap;
 
+function placement([x, y, w, h]: Placement) {
+  return {
+    position: { x: Math.round(gap + x * stepX), y: gap + y * stepY },
+    size: { width: Math.round(w * stepX - gap), height: h * stepY - gap },
+    grid: { x, y, w, h, static: false, isDraggable: true, isResizable: true },
+  };
+}
+
 function widget(
   id: string,
   type: string,
   title: string,
-  [x, y, w, h]: Placement,
+  place: Placement,
   props: Record<string, unknown>,
-  field?: ReturnType<typeof binding>,
+  ...fields: ReturnType<typeof binding>[]
 ) {
   return {
     id,
     type,
-    position: { x: Math.round(gap + x * stepX), y: gap + y * stepY },
-    size: { width: Math.round(w * stepX - gap), height: h * stepY - gap },
+    ...placement(place),
     props,
-    data: field ? [field] : [],
+    data: fields,
     baseStyle: {
       stylePreset: 'standard',
       opacity: 1,
@@ -266,7 +273,6 @@ function widget(
       background: { color: 'var(--w-surface, #fff)', opacity: 1 },
       card: { enabled: true, appearance: 'auto', title, titleFontSize: 16, showSubtitle: false },
     },
-    grid: { x, y, w, h, static: false, isDraggable: true, isResizable: true },
   };
 }
 
@@ -277,8 +283,10 @@ function metric(
   icon: string,
   sourceId: keyof typeof sources,
   field: string,
-  status?: string,
+  status: string,
+  ...details: ReturnType<typeof binding>[]
 ) {
+  const color = status ? 'var(--w-status-' + status + ')' : 'var(--w-primary)';
   return widget(
     id,
     'interaction/value-card',
@@ -287,16 +295,20 @@ function metric(
     {
       value: null,
       title,
-      suffix: '',
+      suffix: field === 'tenant_total' ? '户' : '台',
+      subtitleFontSize: 13,
+      sparkline: [],
       precision: 0,
       icon: 'i-lucide:' + icon,
-      iconPosition: 'right',
-      iconSize: 36,
-      iconColor: status ? 'var(--w-status-' + status + ')' : '',
+      iconPosition: 'topRight',
+      iconSize: 32,
+      iconColor: color,
+      iconBackgroundColor: 'color-mix(in srgb, ' + color + ' 11%, var(--w-surface))',
       titleFontSize: 14,
-      valueFontSize: 30,
+      valueFontSize: 32,
     },
     binding('value', sourceId, field),
+    ...details,
   );
 }
 
@@ -315,8 +327,9 @@ function trend(
     {
       data: [],
       showLegend: false,
+      primaryColor: 'var(--w-primary)',
       showArea: true,
-      smooth: false,
+      smooth: true,
       timeRangePreset: 'all',
       seriesName: title.split(' · ')[0],
     },
@@ -324,23 +337,25 @@ function trend(
   );
 }
 
-function percent(id: string, title: string, field: ReturnType<typeof binding>) {
+function percent(id: string, title: string, field: ReturnType<typeof binding>, place: Placement) {
   return widget(
     id,
     'chart/echarts-gauge',
     title,
-    [0, 4, 6, 7],
+    place,
     {
       data: null,
       max: 100,
       unit: '%',
       precision: 1,
-      detailFontSize: 26,
-      primaryColor: 'auto',
-      showPointer: true,
+      detailFontSize: 38,
+      titleFontSize: 17,
+      startAngle: 90,
+      endAngle: -270,
+      showPointer: false,
       showAxisLabels: false,
       showAxisTicks: false,
-      showSplitLines: true,
+      showSplitLines: false,
     },
     field,
   );
@@ -365,7 +380,7 @@ function shortcuts(id: string, place: Placement, items: ReturnType<typeof link>[
     showTitle: false,
     showDivider: true,
     iconSize: 32,
-    itemPadding: 8,
+    itemPadding: 10,
     itemTitleFontSize: 14,
     descriptionFontSize: 13,
     textColor: '',
@@ -378,15 +393,16 @@ function shortcuts(id: string, place: Placement, items: ReturnType<typeof link>[
 const docs = link(
   'docs',
   '产品文档',
-  '查看接入指南和配置示例',
+  '接入指南与配置示例',
   'https://docs.thingspanel.cn/zh-Hans/',
   'book-open',
 );
 const intro = link(
   'intro',
   '产品介绍',
-  '观看 ThingsPanel 功能演示',
+  '观看功能演示',
   'https://pub-dd72232484fd4c78b094868481918d04.r2.dev/thingspanel-intro.mp4',
+  'play',
 );
 
 const platform = [
@@ -397,11 +413,66 @@ const platform = [
     'building-2',
     'thingspanel_tenant_summary',
     'tenant_total',
+    '',
+    binding(
+      'subtitle',
+      'thingspanel_tenant_summary',
+      'tenant_added_month',
+      'return "本月新增 " + value + " 户"',
+    ),
+    binding('sparkline', 'thingspanel_tenant_summary', 'tenant_growth__history'),
   ),
-  metric('sa-device-total', 1, '设备总数', 'server', 'device_sum', 'device_total'),
-  metric('sa-device-online', 2, '在线设备', 'wifi', 'device_sum', 'device_on', 'online'),
-  metric('sa-device-offline', 3, '离线设备', 'wifi-off', 'device_sum', 'device_offline', 'offline'),
-  percent('sa-cpu-gauge', 'CPU 使用率', binding('data', 'thingspanel_system_metrics', 'cpu_usage')),
+  metric(
+    'sa-device-total',
+    1,
+    '设备总数',
+    'server',
+    'device_sum',
+    'device_total',
+    '',
+    binding(
+      'subtitle',
+      'device_sum',
+      'device_total',
+      'return value > 0 ? "在线率 " + (100 * data.device_on / value).toFixed(1) + "%" : ""',
+    ),
+  ),
+  metric(
+    'sa-device-online',
+    2,
+    '在线设备',
+    'wifi',
+    'device_sum',
+    'device_on',
+    'online',
+    binding(
+      'subtitle',
+      'device_sum',
+      'device_on',
+      'return data.device_total > 0 ? "占比 " + (100 * value / data.device_total).toFixed(1) + "%" : ""',
+    ),
+  ),
+  metric(
+    'sa-device-offline',
+    3,
+    '离线设备',
+    'wifi-off',
+    'device_sum',
+    'device_offline',
+    'offline',
+    binding(
+      'subtitle',
+      'device_sum',
+      'device_offline',
+      'return data.device_total > 0 ? "占比 " + (100 * value / data.device_total).toFixed(1) + "%" : ""',
+    ),
+  ),
+  percent(
+    'sa-cpu-gauge',
+    'CPU 使用率',
+    binding('data', 'thingspanel_system_metrics', 'cpu_usage'),
+    [0, 4, 6, 7],
+  ),
   trend(
     'sa-memory-trend',
     [6, 4, 9, 7],
@@ -420,7 +491,7 @@ const platform = [
     'sa-growth',
     'chart/echarts-bar',
     '每月新增租户',
-    [0, 11, 16, 8],
+    [0, 11, 16, 9],
     { data: [], showLegend: false },
     binding(
       'data',
@@ -431,7 +502,7 @@ const platform = [
   ),
   shortcuts(
     'sa-help',
-    [16, 11, 8, 8],
+    [16, 11, 8, 9],
     [
       link(
         'ai-chat',
@@ -453,8 +524,43 @@ const platform = [
   ),
 ];
 
+// The community trend endpoint returns ordered, hourly buckets over the last 48 hours.
+// Only compare points with matching timestamps one day apart.
+const hourly = 'thingspanel_device_trend';
+const previousDay = `if (value.length < 25) return "";
+const last = value[value.length - 1];
+const base = value[value.length - 25];
+if (Date.parse(last.timestamp) - Date.parse(base.timestamp) !== 86400000) return "";
+const delta = last.value - base.value;
+return delta === 0 ? "较昨日持平" : "较昨日 " + (delta > 0 ? "+" : "") + delta + " 台";`;
+const compareOnline = `if (value.length < 49) return value.slice(-25);
+const current = value.slice(-25);
+const previous = value.slice(-49, -24);
+if (!current.every((point, i) => Date.parse(point.timestamp) - Date.parse(previous[i].timestamp) === 86400000)) return current;
+return [
+  { name: "近 24 小时", data: current },
+  { name: "前 24 小时", data: previous.map((p, i) => ({ timestamp: current[i].timestamp, value: p.value })) }
+];`;
+
 const tenant = [
-  metric('tenant-total', 0, '设备总数', 'server', 'thingspanel_device_summary', 'device_total'),
+  metric(
+    'tenant-total',
+    0,
+    '设备总数',
+    'server',
+    'thingspanel_device_summary',
+    'device_total',
+    '',
+    binding(
+      'subtitle',
+      hourly,
+      'device_online__history',
+      `const points = value.slice(-24);
+if (points.length < 24 || Date.parse(points[23].timestamp) - Date.parse(points[0].timestamp) !== 23 * 3600000) return "";
+const mean = points.reduce((sum, p) => sum + p.value, 0) / points.length;
+return "24h平均在线 " + Math.round(mean).toLocaleString();`,
+    ),
+  ),
   metric(
     'tenant-online',
     1,
@@ -463,6 +569,8 @@ const tenant = [
     'thingspanel_device_summary',
     'device_online',
     'online',
+    binding('subtitle', hourly, 'device_online__history', previousDay),
+    binding('sparkline', hourly, 'device_online__history', 'return value.slice(-25)'),
   ),
   metric(
     'tenant-offline',
@@ -472,6 +580,8 @@ const tenant = [
     'thingspanel_device_summary',
     'device_offline',
     'offline',
+    binding('subtitle', hourly, 'device_offline__history', previousDay),
+    binding('sparkline', hourly, 'device_offline__history', 'return value.slice(-25)'),
   ),
   metric(
     'tenant-alerting',
@@ -481,6 +591,12 @@ const tenant = [
     'thingspanel_alarm_summary',
     'alarm_device_total',
     'warning',
+    binding(
+      'subtitle',
+      'thingspanel_home_alarm_history',
+      'latest_alarm_title',
+      'return value ? "最新 · " + value : ""',
+    ),
   ),
   percent(
     'tenant-ratio',
@@ -489,29 +605,63 @@ const tenant = [
       'data',
       'thingspanel_device_summary',
       'device_online',
-      'return data.device_total > 0 ? Math.min(100, value * 100 / data.device_total) : []',
+      `if (!(data.device_total > 0)) return [];
+return [{
+  value: Math.min(100, value * 100 / data.device_total),
+  name: value.toLocaleString() + ' / ' + data.device_total.toLocaleString() + ' 台'
+}];`,
     ),
+    [17, 4, 7, 7],
   ),
-  trend(
+  widget(
     'tenant-trend',
-    [6, 4, 11, 7],
+    'chart/echarts-line',
     '在线设备趋势',
-    'thingspanel_device_trend',
-    'device_online__history',
+    [0, 4, 17, 7],
+    {
+      data: [],
+      primaryColor: 'var(--w-primary)',
+      showLegend: true,
+      showArea: false,
+      scaleYAxis: true,
+      smooth: false,
+      timeRangePreset: 'all',
+      seriesName: '在线设备',
+    },
+    binding('data', hourly, 'device_online__history', compareOnline),
+  ),
+  widget(
+    'tenant-alarm-levels',
+    'chart/echarts-bar',
+    '告警级别分布（最多 10 条）',
+    [0, 22, 12, 10],
+    { data: [], showLegend: false },
+    binding(
+      'data',
+      'thingspanel_home_alarm_history',
+      'alarm_rows',
+      `if (!value.length) return [];
+return [
+  { name: "严重", statusColor: "critical", value: value.filter(row => row.level === "critical").length },
+  { name: "警告", statusColor: "warning", value: value.filter(row => row.level === "warning").length },
+  { name: "提示", statusColor: "info", value: value.filter(row => row.level === "info").length }
+];`,
+    ),
   ),
   shortcuts(
     'tenant-links',
-    [17, 4, 7, 7],
+    [12, 22, 12, 10],
     [
-      link('devices', '设备管理', '接入设备、查看实时数据', '/device/manage'),
-      link('alarms', '告警消息', '查看和处理设备告警', '/alarm/warning-message'),
+      link('devices', '设备管理', '接入与管理设备', '/device/manage', 'server'),
+      link('alarms', '告警消息', '查看与处理告警', '/alarm/warning-message', 'bell'),
       docs,
       intro,
       link(
         'app',
         '下载移动端',
-        '查看应用下载二维码',
+        '扫码下载应用',
         'https://pub-dd72232484fd4c78b094868481918d04.r2.dev/app-download-medium.jpeg',
+        'phone',
       ),
     ],
   ),
@@ -519,7 +669,7 @@ const tenant = [
     'tenant-reports',
     'basic/table',
     '最新数据上报',
-    [0, 11, 13, 8],
+    [0, 11, 13, 11],
     {
       columns: [
         { key: 'name', title: '设备名称' },
@@ -530,8 +680,8 @@ const tenant = [
       data: [],
       headerFontSize: 13,
       headerWeight: '600',
-      bodyFontSize: 14,
-      cellPadding: 8,
+      bodyFontSize: 13,
+      cellPadding: 4,
       showStripe: false,
       showBorder: true,
       scrollEnabled: true,
@@ -542,7 +692,7 @@ const tenant = [
     'tenant-alarms',
     'custom/alert-list',
     '最新告警',
-    [13, 11, 11, 8],
+    [13, 11, 11, 11],
     {
       items: null,
       maxItems: 10,
@@ -558,21 +708,34 @@ const tenant = [
   ),
 ];
 
+// Keep the chart, status and alert columns aligned with the detail panels below them.
+const tenantDesktop: Record<string, Placement> = {
+  'tenant-trend': [0, 4, 10, 9],
+  'tenant-ratio': [10, 4, 7, 9],
+  'tenant-alarms': [17, 4, 7, 9],
+  'tenant-reports': [0, 13, 10, 10],
+  'tenant-alarm-levels': [10, 13, 7, 10],
+  'tenant-links': [17, 13, 7, 10],
+};
+
 function dashboard(
   projectName: string,
   dashboardName: string,
   version: number,
   nodes: ReturnType<typeof widget>[],
   dataSources: (keyof typeof sources)[],
+  desktop: Record<string, Placement> = {},
 ): DefaultDashboardConfig {
   // Mobile uses two compact counters per row, then one panel at a time.
   // Keep operational data above the resource links on both homepages.
   let mobileRow = 6;
-  const arranged = [...nodes].sort(
-    (a, b) =>
-      Number(a.type === 'interaction/quick-entry-list') -
-      Number(b.type === 'interaction/quick-entry-list'),
-  );
+  const mobileOrder = (node: ReturnType<typeof widget>) => {
+    if (node.type === 'interaction/quick-entry-list') return 2;
+    if (node.id === 'tenant-alarm-levels') return 1;
+    if (node.id === 'tenant-alarms') return -1;
+    return 0;
+  };
+  const arranged = [...nodes].sort((a, b) => mobileOrder(a) - mobileOrder(b));
   const mobilePositions = new Map(
     arranged.map((node) => {
       const { x, h } = node.grid;
@@ -587,9 +750,11 @@ function dashboard(
   const responsiveNodes = nodes.map((node) => {
     const { x, y, w, h } = node.grid;
     const layouts = { tablet: { x, y, w, h }, mobile: mobilePositions.get(node.id) };
-    return { ...node, grid: { ...node.grid, layouts } };
+    const wide = desktop[node.id];
+    const positioned = wide ? { ...node, ...placement(wide) } : node;
+    return { ...positioned, grid: { ...positioned.grid, layouts } };
   });
-  const rows = Math.max(...nodes.map(({ grid }) => grid.y + grid.h));
+  const rows = Math.max(...responsiveNodes.map(({ grid }) => grid.y + grid.h));
   return {
     projectName,
     dashboardName,
@@ -624,17 +789,24 @@ function dashboard(
 }
 
 export const DEFAULT_DASHBOARD_CONFIGS: Record<DefaultDashboardRole, DefaultDashboardConfig> = {
-  SUPER_ADMIN: dashboard('超管首页', '超管首页v2', 100, platform, [
+  SUPER_ADMIN: dashboard('超管首页', '超管首页v2', 101, platform, [
     'device_sum',
     'thingspanel_tenant_summary',
     'thingspanel_system_metrics',
     'thingspanel_system_metrics_trend',
   ]),
-  TENANT_ADMIN: dashboard('首页项目', '首页看板（租户管理员首页）', 540, tenant, [
-    'thingspanel_device_summary',
-    'thingspanel_alarm_summary',
-    'thingspanel_device_trend',
-    'thingspanel_home_latest_telemetry',
-    'thingspanel_home_alarm_history',
-  ]),
+  TENANT_ADMIN: dashboard(
+    '首页项目',
+    '首页看板（租户管理员首页）',
+    541,
+    tenant,
+    [
+      'thingspanel_device_summary',
+      'thingspanel_alarm_summary',
+      'thingspanel_device_trend',
+      'thingspanel_home_latest_telemetry',
+      'thingspanel_home_alarm_history',
+    ],
+    tenantDesktop,
+  ),
 };

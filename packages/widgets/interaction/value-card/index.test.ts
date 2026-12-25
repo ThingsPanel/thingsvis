@@ -46,6 +46,34 @@ describe('interaction/value-card widget', () => {
     harness.destroy();
   });
 
+  it('renders a bound summary with a unit and a real history, then drops the chart when narrowed', () => {
+    const props = Main.schema.parse({
+      iconPosition: 'topRight',
+      title: '在线设备',
+      value: 1192,
+      suffix: '台',
+      precision: 0,
+      subtitle: '较昨日 +152 台',
+      sparkline: [{ value: 10 }, { value: 12 }, { value: 11 }],
+    });
+    const harness = mountWidget(Main, { locale: 'zh', props });
+    const el = harness.element;
+    harness.update({ props, size: { width: 300, height: 112 } });
+    expect(el.querySelector('[data-value-card-layout="summary"]')).not.toBeNull();
+    expect(el.querySelector('[data-value-card-value]')?.textContent).toContain('1,192');
+    expect(el.querySelector('[data-value-card-value]')?.textContent).toContain('台');
+    expect(el.querySelector('[data-value-card-subtitle]')?.textContent).toContain('较昨日 +152 台');
+    expect(el.querySelector('[data-value-card-sparkline] polyline')?.getAttribute('points')).toBe(
+      '0.00,31.00 50.00,3.00 100.00,17.00',
+    );
+    harness.update({ props: { ...props, sparkline: [] }, size: { width: 300, height: 112 } });
+    expect(el.querySelector('[data-value-card-sparkline]')).toBeNull();
+    harness.update({ props, size: { width: 136, height: 80 } });
+    expect(el.querySelector('[data-value-card-sparkline]')).toBeNull();
+    expect(el.textContent).toContain('较昨日 +152 台');
+    harness.destroy();
+  });
+
   it('uses a persisted device-model unit over the default suffix', () => {
     const harness = mountWidget(Main, {
       locale: 'zh',

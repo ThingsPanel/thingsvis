@@ -12,6 +12,8 @@
                 "suffix": "Suffix (e.g. /day)",
                 "subtitle": "Subtitle Description",
                 "prefix": "Value Prefix (e.g. $ ¥)",
+                "iconPositionTopRight": "Top right",
+                "sparkline": "Sparkline (oldest first)",
                 "trend": "Trend Percentage",
                 "precision": "Decimal Precision",
                 "icon": "Icon (Optional)",

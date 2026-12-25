@@ -10,7 +10,7 @@ export const controls = generateControls(PropsSchema, {
   // binding/source; exposing this display-only filter beside them creates two time ranges.
   exclude: ['timeRangePreset'],
   groups: {
-    Content: ['seriesName', 'showLegend', 'showXAxis', 'timeFormat', 'showYAxis'],
+    Content: ['seriesName', 'showLegend', 'showXAxis', 'timeFormat', 'showYAxis', 'scaleYAxis'],
     Style: [
       'primaryColor',
       'axisLabelColor',
@@ -40,6 +40,7 @@ export const controls = generateControls(PropsSchema, {
         { label: 'yyyy-MM-dd HH:mm:ss', value: 'yyyy-MM-dd HH:mm:ss' },
       ],
     },
+    scaleYAxis: { label: 'widgets.thingsvis-widget-chart-echarts-line.controls.scaleYAxis' },
     showYAxis: { label: 'widgets.thingsvis-widget-chart-echarts-line.controls.showYAxis' },
     primaryColor: {
       kind: 'color',

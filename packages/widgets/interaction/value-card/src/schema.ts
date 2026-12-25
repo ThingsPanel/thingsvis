@@ -18,12 +18,19 @@ export const PropsSchema = z.object({
   // was hydrated from the model field. It is intentionally not an editor control.
   unit: z.string().optional(),
   subtitle: z.string().default('').describe('props.subtitle'),
+  sparkline: z
+    .array(z.union([z.number(), z.object({ value: z.number() })]))
+    .default([])
+    .describe('props.sparkline'),
   trend: z.number().default(0).describe('props.trend'),
   precision: z.number().int().min(0).max(6).default(2).describe('props.precision'),
 
   // Icon Settings
   icon: z.string().default('i-lucide:activity').describe('props.icon'),
-  iconPosition: z.enum(['top', 'left', 'right']).default('right').describe('props.iconPosition'),
+  iconPosition: z
+    .enum(['top', 'topRight', 'left', 'right'])
+    .default('right')
+    .describe('props.iconPosition'),
   iconSize: z.number().int().min(12).max(100).default(50).describe('props.iconSize'),
 
   // Typography Settings

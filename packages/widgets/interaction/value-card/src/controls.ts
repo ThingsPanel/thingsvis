@@ -10,6 +10,7 @@ export const controls = createControlPanel()
     b.addTextInput('value', { label: `${W}.value`, binding: true });
     b.addTextInput('suffix', { label: `${W}.suffix`, binding: true });
     b.addTextInput('subtitle', { label: `${W}.subtitle`, binding: true });
+    b.addJsonEditor('sparkline', { label: `${W}.sparkline`, binding: true });
     b.addNumberInput('trend', { label: `${W}.trend`, min: -999, max: 999, step: 0.01, binding: true });
     b.addSlider('precision', { label: `${W}.precision`, min: 0, max: 6, step: 1, default: 0 });
     b.addIconPicker('icon', { label: `${W}.icon` });
@@ -17,6 +18,7 @@ export const controls = createControlPanel()
       label: `${W}.iconPosition`,
       options: [
         { label: `${W}.iconPositionTop`, value: 'top' },
+        { label: `${W}.iconPositionTopRight`, value: 'topRight' },
         { label: `${W}.iconPositionLeft`, value: 'left' },
         { label: `${W}.iconPositionRight`, value: 'right' },
       ],
