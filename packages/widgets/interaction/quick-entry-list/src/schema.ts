@@ -16,17 +16,6 @@ export type QuickEntryItem = z.infer<typeof QuickEntryItemSchema>;
 
 export const DEFAULT_ITEMS: QuickEntryItem[] = [
   {
-    id: 'ai-chat',
-    title: 'ThingsPanel 智能问答',
-    description: '查询配置、接入和使用问题',
-    icon: 'bot',
-    iconColor: '#2563eb',
-    iconBackgroundColor: '#eef2ff',
-    url: 'https://aichat.thingspanel.cn/',
-    target: '_blank',
-    disabled: false,
-  },
-  {
     id: 'docs',
     title: '官方文档',
     description: '快速开始和操作手册',
@@ -51,7 +40,7 @@ export const DEFAULT_ITEMS: QuickEntryItem[] = [
 ];
 
 export const PropsSchema = z.object({
-  title: z.string().default('智能问答与文档'),
+  title: z.string().default('文档与资源'),
   showTitle: z.boolean().default(true),
   items: z.array(QuickEntryItemSchema).default(DEFAULT_ITEMS),
   showDivider: z.boolean().default(true),

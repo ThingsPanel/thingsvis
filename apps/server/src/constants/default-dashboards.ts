@@ -504,13 +504,6 @@ const platform = [
     'sa-help',
     [16, 11, 8, 9],
     [
-      link(
-        'ai-chat',
-        '智能问答',
-        '查询设备接入和运维问题',
-        'https://aichat.thingspanel.cn/',
-        'bot',
-      ),
       docs,
       link(
         'open-source',

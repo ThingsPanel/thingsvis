@@ -9,10 +9,12 @@ describe('interaction/quick-entry-list', () => {
     vi.restoreAllMocks();
   });
 
-  it('provides three editable default links', () => {
+  it('provides editable documentation and project links', () => {
     const props = getDefaultProps();
-    expect(props.items.map((item) => item.id)).toEqual(['ai-chat', 'docs', 'open-source']);
-    expect(props.items[2]?.url).toBe('https://github.com/ThingsPanel/thingsvis');
+    expect(props.title).toBe('文档与资源');
+    expect(props.items.map((item) => item.id)).toEqual(['docs', 'open-source']);
+    expect(props.items.some((item) => item.url.includes('aichat.thingspanel.cn'))).toBe(false);
+    expect(props.items[1]?.url).toBe('https://github.com/ThingsPanel/thingsvis');
     const field = controls.groups.flatMap((group) => group.fields).find((item) => item.path === 'items');
     expect(field).toMatchObject({ kind: 'json', binding: { enabled: true } });
   });
