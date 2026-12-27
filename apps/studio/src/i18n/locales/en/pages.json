@@ -1,4 +1,11 @@
 {
+    "embed": {
+        "initializing": "Preparing visualization",
+        "loading": "Loading dashboard",
+        "loadFailed": "Could not load dashboard",
+        "ready": "Ready",
+        "waiting": "Waiting for dashboard data."
+    },
     "login": {
         "title": "Welcome back",
         "subtitle": "Sign in to your account",
