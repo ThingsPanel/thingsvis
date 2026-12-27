@@ -220,7 +220,7 @@ function normalizePreviewScaleMode(value: unknown): PreviewScaleMode {
 }
 
 export default function EmbedPage() {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation('pages');
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const [searchParams] = useSearchParams();
   const [state, setState] = useState<EmbedState>({
@@ -1140,7 +1140,7 @@ export default function EmbedPage() {
     // The host keeps its loading surface until the canvas is ready.
     if (isHostManagedEmbed && searchParams.get('hostLoading') === '1') return null;
     return (
-      <div className="embed-loading" role="status" aria-label="加载中">
+      <div className="embed-loading" role="status" aria-label={t('embed.loading')}>
         <span className="embed-loading-spinner" aria-hidden="true" />
       </div>
     );
@@ -1168,7 +1168,7 @@ export default function EmbedPage() {
               />
             </svg>
           </div>
-          <h2 className="text-lg font-semibold text-foreground mb-2">加载失败</h2>
+          <h2 className="text-lg font-semibold text-foreground mb-2">{t('embed.loadFailed')}</h2>
           <p className="text-muted-foreground text-sm">{state.error}</p>
         </div>
       </div>
@@ -1197,9 +1197,9 @@ export default function EmbedPage() {
               />
             </svg>
           </div>
-          <h2 className="text-lg font-semibold text-foreground mb-2">已就绪</h2>
+          <h2 className="text-lg font-semibold text-foreground mb-2">{t('embed.ready')}</h2>
           <p className="text-muted-foreground text-sm">
-            使用 postMessage 发送仪表板数据，或在 URL 中提供 ?id= 参数。
+            {t('embed.waiting')}
           </p>
         </div>
       </div>
