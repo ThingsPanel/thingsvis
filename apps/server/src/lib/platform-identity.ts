@@ -39,9 +39,11 @@ export function platformIdentityURL(configured: string | undefined): URL {
 
 // Only deployment configuration selects the upstream. Never trust browser identity assertions.
 export async function verifyPlatformIdentity(platform: string, token: string) {
-  if (platform !== 'thingspanel' || !token || token.length > 8192)
+  if (platform !== 'thingspanel' || !token || token.length > 8192 || /[\s,]/.test(token))
     throw new PlatformIdentityError(401);
-  const endpoint = platformIdentityURL(process.env.THINGSPANEL_API_URL);
+  const endpoint = platformIdentityURL(
+    process.env.THINGSPANEL_API_URL || process.env.THINGSPANEL_ORIGIN,
+  );
   try {
     const response = await fetch(endpoint, {
       headers: { 'x-token': token },

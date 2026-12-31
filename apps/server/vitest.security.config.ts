@@ -5,6 +5,9 @@ export default defineConfig({
     environment: 'node',
     include: [
       'apps/server/src/lib/platform-identity.test.ts',
+      'apps/server/src/middleware.test.ts',
+      'apps/server/src/lib/platform-session.test.ts',
+      'apps/server/src/lib/auth-helpers.test.ts',
       'apps/server/src/lib/auth-secret.test.ts',
       'apps/server/src/app/api/v1/auth/sso/route.test.ts',
       'apps/server/src/app/api/v1/online-widgets/settings/route.test.ts',

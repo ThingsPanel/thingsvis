@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { jwtVerify } from 'jose';
+import { jwtDecrypt, base64url } from 'jose';
 const mocks = vi.hoisted(() => ({
   verify: vi.fn(),
   tenant: { findUnique: vi.fn(), create: vi.fn() },
@@ -19,6 +19,8 @@ const secret = 'test-only-A9s7d6F5g4H3j2K1l0ZxCvBnMqWe';
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv('AUTH_SECRET', secret);
+  vi.stubEnv('THINGSPANEL_API_URL', 'http://backend:9999');
+  vi.stubEnv('THINGSPANEL_SSO_KEY', base64url.encode(new Uint8Array(32).fill(17)));
   mocks.tenant.findUnique.mockResolvedValue({ id: 'trusted-tenant' });
   mocks.user.findFirst.mockResolvedValue(null);
   mocks.user.create.mockImplementation(async ({ data }) => ({ ...data, id: 'vis-user' }));
@@ -50,7 +52,12 @@ it('ignores all browser identity assertions and signs only verified identity', a
   const response = await POST(request());
   expect(response.status).toBe(200);
   const body = await response.json();
-  const { payload } = await jwtVerify(body.accessToken, new TextEncoder().encode(secret));
+  const { payload } = await jwtDecrypt(
+    body.accessToken,
+    base64url.decode(process.env.THINGSPANEL_SSO_KEY!),
+  );
+  expect(body.refreshToken).toBeUndefined();
+  expect(payload.credential).toBe('x');
   expect(payload.role).toBe('EDITOR');
   expect(payload.tenantId).toBe('trusted-tenant');
   expect(mocks.user.create.mock.calls[0][0].data.ssoSubject).toBe('trusted-user');

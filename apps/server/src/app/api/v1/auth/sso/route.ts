@@ -1,14 +1,13 @@
 import { authSecret } from '@/lib/auth-secret';
 import { verifyPlatformIdentity, PlatformIdentityError } from '@/lib/platform-identity';
 import { NextRequest, NextResponse } from 'next/server';
-import { SignJWT } from 'jose';
+import { issueEmbedded } from '@/lib/platform-session';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { EMBED_SSO_LOGIN_SOURCE, SSO_AUTH_TYPE, SSOExchangeSchema } from '@/lib/validators/auth';
 import { ensureDefaultDashboardForUser } from '@/lib/dashboard-helpers';
 
 const ACCESS_TOKEN_EXPIRY = 2 * 60 * 60;
-const REFRESH_TOKEN_EXPIRY = 7 * 24 * 60 * 60;
 
 function addCorsHeaders(response: NextResponse): NextResponse {
   response.headers.set('Cache-Control', 'no-store');
@@ -64,7 +63,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const secret = new TextEncoder().encode(authSecret());
+    authSecret();
     const { platform, platformToken } = result.data;
     const identity = await verifyPlatformIdentity(platform, platformToken);
     const { role, ...userInfo } = identity;
@@ -132,34 +131,11 @@ export async function POST(request: NextRequest) {
       await ensureDefaultDashboardForUser(user.id, tenant.id, role);
     }
 
-    const accessToken = await new SignJWT({
-      sub: user.id,
-      email: user.email,
-      displayEmail: user.displayEmail,
-      name: user.name,
-      role: user.role,
-      tenantId: user.tenantId,
-      authType: user.authType,
-      loginSource: EMBED_SSO_LOGIN_SOURCE,
-    })
-      .setProtectedHeader({ alg: 'HS256' })
-      .setIssuedAt()
-      .setExpirationTime(`${ACCESS_TOKEN_EXPIRY}s`)
-      .sign(secret);
-
-    const refreshToken = await new SignJWT({
-      sub: user.id,
-      type: 'refresh',
-    })
-      .setProtectedHeader({ alg: 'HS256' })
-      .setIssuedAt()
-      .setExpirationTime(`${REFRESH_TOKEN_EXPIRY}s`)
-      .sign(secret);
+    const accessToken = await issueEmbedded(platformToken, identity, user, ACCESS_TOKEN_EXPIRY);
 
     return addCorsHeaders(
       NextResponse.json({
         accessToken,
-        refreshToken,
         expiresIn: ACCESS_TOKEN_EXPIRY,
         authType: user.authType,
         loginSource: EMBED_SSO_LOGIN_SOURCE,

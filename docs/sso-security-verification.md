@@ -42,3 +42,9 @@ pnpm exec tsc --noEmit -p apps/server/tsconfig.json
 定位 503 时查看响应 `code`：`PLATFORM_NOT_CONFIGURED` 为缺配置，`PLATFORM_INVALID_URL` 为地址非法，`PLATFORM_ENDPOINT_MISSING` 为后端没有接口，`PLATFORM_UNAVAILABLE` 为不可达、超时、服务错误或响应契约错误。`PLATFORM_SESSION_REJECTED` 表示后端拒绝登录凭据。响应不包含 Token、密钥或内部地址。
 
 补充检查命令：`node --test apps/server/scripts/check-platform-sso.test.mjs`；发布前可在 ThingsVis 所在运行环境加载环境变量后执行 `node apps/server/scripts/check-platform-sso.mjs`。
+
+### 内嵌会话撤权
+
+内嵌访问令牌使用独立的 `THINGSPANEL_SSO_KEY`（32 字节随机值的 base64url 编码）加密；不能与 `AUTH_SECRET` 相同。平台原令牌不会出现在可读 JWT 中。每次内嵌 Bearer 鉴权重新调用可信平台身份端点；平台撤权、角色或租户变化以及平台不可用时拒绝访问。上传沿用现有强制鉴权、大小、格式和频率限制。
+
+优先使用 `THINGSPANEL_API_URL`；仅在其为空时兼容旧 `THINGSPANEL_ORIGIN`。已有 `THINGSPANEL_SSO_KEY` 可继续使用，未配置时内嵌登录失败。普通独立登录仍使用 `AUTH_SECRET`，无需平台配置。旧的不可动态撤权 SSO JWT 和嵌入刷新令牌不再接受；升级后需从 ThingsPanel 重新进入编辑器。不改既有上传接口或文件格式。

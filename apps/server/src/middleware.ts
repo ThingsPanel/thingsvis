@@ -3,7 +3,7 @@ import NextAuth from 'next-auth';
 import authConfig from '@/lib/auth.config';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { jwtVerify } from 'jose';
+import { verifyAccess } from '@/lib/platform-session';
 
 const { auth } = NextAuth(authConfig);
 
@@ -48,13 +48,8 @@ async function hasValidBearerToken(req: NextRequest): Promise<boolean> {
   if (!authHeader?.startsWith('Bearer ')) return false;
 
   const token = authHeader.substring(7);
-  // Keep JWT verification behavior consistent with login route and auth helpers.
-  const secret = authSecret();
-
-  const encodedSecret = new TextEncoder().encode(secret);
-
   try {
-    await jwtVerify(token, encodedSecret);
+    await verifyAccess(token);
     return true;
   } catch {
     return false;
@@ -78,7 +73,6 @@ export default auth(async (req) => {
       : allowedOrigins[0] || '*';
 
   const isLoggedIn = !!req.auth;
-  const hasBearer = await hasValidBearerToken(req);
   const isApiRoute = req.nextUrl.pathname.startsWith('/api/v1');
   const isOpenApiRoute = req.nextUrl.pathname.startsWith('/api/open/v1');
   const isAuthRoute = req.nextUrl.pathname.startsWith('/api/v1/auth');
@@ -108,11 +102,16 @@ export default auth(async (req) => {
     return response;
   }
 
-  // Allow auth routes, public routes, health check, and uploads (handler has its own optional auth).
+  // Allow auth routes, public routes, health check, and uploads (handler requires authentication).
   if (isAuthRoute || isPublicRoute || isShareValidationRoute || isHealthRoute || isUploadRoute) {
     return NextResponse.next({
       headers: corsHeaders,
     });
+  }
+
+  const hasBearer = await hasValidBearerToken(req);
+  if (isApiRoute && req.headers.has('authorization') && !hasBearer) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
   }
 
   // Protect API routes

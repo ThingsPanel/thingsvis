@@ -1,7 +1,7 @@
 import { authSecret } from '@/lib/auth-secret';
 import { auth } from './auth';
 import { NextRequest } from 'next/server';
-import { jwtVerify } from 'jose';
+import { verifyAccess } from './platform-session';
 
 /**
  * Get current user from NextAuth session OR Bearer token
@@ -9,14 +9,8 @@ import { jwtVerify } from 'jose';
  */
 export async function getSessionUser(request?: NextRequest) {
   authSecret();
-  // Try NextAuth session first
-  const session = await auth();
-  if (session?.user) {
-    return session.user;
-  }
-
-  // If no session, try Bearer token from request
-  if (!request) return null;
+  // Explicit Bearer credentials must not fall back to an unrelated browser cookie.
+  if (!request?.headers.has('authorization')) return (await auth())?.user ?? null;
 
   try {
     const authHeader = request.headers.get('authorization');
@@ -27,9 +21,7 @@ export async function getSessionUser(request?: NextRequest) {
 
     const token = authHeader.substring(7);
 
-    const secret = new TextEncoder().encode(authSecret());
-
-    const { payload } = await jwtVerify(token, secret);
+    const payload = await verifyAccess(token);
 
     // Return user object matching session user format
     return {

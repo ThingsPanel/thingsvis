@@ -1,6 +1,5 @@
-import { authSecret } from '@/lib/auth-secret';
 import { NextRequest, NextResponse } from 'next/server';
-import { jwtVerify } from 'jose';
+import { verifyAccess } from '@/lib/platform-session';
 import { prisma } from '@/lib/db';
 import { EMBED_SSO_LOGIN_SOURCE, STANDALONE_LOGIN_SOURCE } from '@/lib/validators/auth';
 
@@ -14,11 +13,8 @@ export async function GET(request: NextRequest) {
 
     const token = authHeader.slice(7);
 
-    // Verify token
-    const secret = new TextEncoder().encode(authSecret());
-
     try {
-      const { payload } = await jwtVerify(token, secret);
+      const payload = await verifyAccess(token);
       const loginSource = (payload as { loginSource?: unknown }).loginSource;
 
       // Get fresh user data
@@ -27,7 +23,12 @@ export async function GET(request: NextRequest) {
         include: { tenant: true },
       });
 
-      if (!user) {
+      if (
+        !user ||
+        user.authType !== payload.authType ||
+        user.role !== payload.role ||
+        user.tenantId !== payload.tenantId
+      ) {
         return NextResponse.json({ error: 'User not found' }, { status: 401 });
       }
 
