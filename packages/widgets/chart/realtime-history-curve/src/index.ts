@@ -15,6 +15,7 @@ import {
   resolveWidgetColors,
   type WidgetOverlayContext,
 } from '@thingsvis/widget-sdk';
+import { fetchNativeHistory } from './native-history';
 import { metadata } from './metadata';
 import { controls } from './controls';
 import { PropsSchema, type Props, type RealtimeHistoryConfig, type SeriesConfig } from './schema';
@@ -670,7 +671,20 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
     return wrap ? controlTop + control + gap : row ? row + gap : 0;
   };
   const setStatus = (message: string, noData = false) => {
-    status.textContent = message;
+    const native = activeConfig().data.telemetrySource === 'thingspanel-v2' && props.data === undefined;
+    const waiting = native && noData && activeConfig().data.realtimeAppend && activeConfig().data.timeRange !== 'custom';
+    const english = String(ctx.locale).toLowerCase().startsWith('en');
+    status.textContent = waiting
+      ? message + (english ? '\nChecks every minute for new history' : '\n每分钟自动查询，收到历史记录后显示趋势')
+      : message;
+    // Keep the range selector usable without displaying empty axes or stale data.
+    chartHost.style.visibility = native && message && !states.some(s => s.points.length) ? 'hidden' : '';
+    status.style.whiteSpace = native ? 'pre-line' : '';
+    status.style.width = native ? 'max-content' : '';
+    status.style.maxHeight = native ? '7em' : '2.8em';
+    status.style.fontSize = native ? '14px' : '12px';
+    status.style.lineHeight = native ? '1.9' : '1.4';
+    status.style.color = native ? 'var(--w-text-secondary, #888)' : '#888';
     status.style.left = noData ? '50%' : '12px';
     const headerHeight = layoutHeader();
     status.style.top = noData ? `calc(50% + ${headerHeight / 2}px)` : `${headerHeight + 32}px`;
@@ -779,6 +793,11 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
     useLoadSignal = true,
   ) => {
     const runtime = getRuntime();
+    const data = activeConfig().data;
+    if (data.telemetrySource === 'thingspanel-v2') {
+      const bounds = start != null && end != null ? { start, end } : getTimeBounds(data);
+      return fetchNativeHistory(runtime, data, key, bounds, useLoadSignal ? controller?.signal : undefined);
+    }
     let aggregationWindow: string | undefined;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const response = await fetch(
@@ -838,6 +857,14 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
       draw();
       return;
     }
+    if (config.data.telemetrySource === 'thingspanel-v2' &&
+        (!config.data.deviceId || config.data.deviceId === '__template__' || !config.data.metricKeys.length)) {
+      controller?.abort();
+      states = [];
+      setStatus(text.empty || '请选择设备和指标字段');
+      draw();
+      return;
+    }
     if (config.data.deviceId === '__template__') {
       controller?.abort();
       states = previewStates(props,config.data);
@@ -853,11 +880,16 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
       return;
     }
     if (!runtime.base || !runtime.token) {
+      if (config.data.telemetrySource === 'thingspanel-v2') {
+        controller?.abort();
+        states = [];
+      }
       setStatus(text.noVariables || '平台 API 地址或令牌不可用');
       return;
     }
     controller?.abort();
     controller = new AbortController();
+    if (showLoading && config.data.telemetrySource === 'thingspanel-v2') states = [];
     if (showLoading) setStatus(text.loading || '正在查询历史数据…');
     const bounds = getTimeBounds(config.data);
     const offset = comparisonOffset(
@@ -1046,6 +1078,8 @@ function render(element: HTMLElement, initialProps: Props, initialCtx: WidgetOve
   };
 
   const onMessage = (event: MessageEvent) => {
+    // A polled latest value isn't a historical sample or an aggregate bucket.
+    if (activeConfig().data.telemetrySource === 'thingspanel-v2' && props.data === undefined) return;
     if (!props.config.data.realtimeAppend || activeConfig().data.timeRange === 'custom') return;
     const message = event.data as { type?: string; payload?: Record<string, any> };
     if (!['tv:platform-data', 'thingsvis:platform-data'].includes(message?.type || '')) return;

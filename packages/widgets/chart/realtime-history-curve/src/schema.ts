@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const DataConfigSchema = z.object({
+  telemetrySource: z.literal('thingspanel-v2').optional(),
   deviceId: z.string().default(''),
   metricKeys: z.array(z.string()).max(10).default([]),
   timeRange: z

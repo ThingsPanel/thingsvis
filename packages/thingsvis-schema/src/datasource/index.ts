@@ -89,8 +89,8 @@ export const DataSourceSchema = z.object({
     RESTConfigSchema,
     WSConfigSchema,
     MQTTConfigSchema,
-    StaticConfigSchema,
     PlatformFieldConfigSchema,
+    StaticConfigSchema,
   ]),
   transformation: z.string().optional(),
   options: z

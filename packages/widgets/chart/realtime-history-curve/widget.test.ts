@@ -896,3 +896,63 @@ describe('chart/realtime-history-curve widget runtime', () => {
     expect(option.yAxis[1].axisLabel.formatter(40)).toBe('40.00');
   });
 });
+
+describe('native history', () => {
+  beforeEach(() => {
+    chartMock.options = [];
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('uses the host v2 gateway, merges pages and never appends latest values to buckets', async () => {
+    const { default: Main } = await import('./src/index');
+    const fetchMock = vi.fn(async (input: string, init: RequestInit) => {
+      const url = new URL(input);
+      expect(url.pathname).toBe('/api/v2/devices/dev-1/readings');
+      expect(url.searchParams.get('identifier')).toBe('pm25');
+      expect(url.searchParams.get('window')).toBe('5m');
+      expect(url.searchParams.get('aggregation')).toBe('avg');
+      expect(init.headers).toEqual({ Authorization: 'Bearer fixture' });
+      const page = Number(url.searchParams.get('page'));
+      return { ok: true, json: async () => ({ data: { page, total: 2, items: [{
+        deviceId: 'dev-1', kind: 'telemetry', identifier: 'pm25', value: page === 1 ? 54 : 0,
+        observedAt: new Date(300000 * (3 - page)).toISOString(),
+      }] } }) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const harness = mountWidget(Main, {
+      props: { config: { data: { telemetrySource: 'thingspanel-v2', deviceId: 'dev-1',
+        metricKeys: ['pm25'], timeRange: 'last_24h', maxDataPoints: 300 } } },
+      variables: { platformApiBaseUrl: 'https://example.test/api/v1', platformToken: 'fixture' },
+    });
+    try {
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      window.dispatchEvent(new MessageEvent('message', { data: {
+        type: 'tv:platform-data', payload: { deviceId: 'dev-1', fields: { pm25: 67 } },
+      } }));
+      expect(chartMock.options.at(-1)?.series[0].data).toEqual([[300000, 0], [600000, 54]]);
+    } finally {
+      harness.destroy();
+    }
+  });
+
+  it.each([200, 403])('distinguishes empty history from HTTP %i without a legacy fallback', async status => {
+    const { default: Main } = await import('./src/index');
+    const fetchMock = vi.fn(async () => ({
+      ok: status === 200, status, json: async () => ({ data: { page: 1, total: 0, items: [] } }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const harness = mountWidget(Main, {
+      locale: 'zh',
+      props: { config: { data: { telemetrySource: 'thingspanel-v2', deviceId: 'dev-1', metricKeys: ['pm25'] } } },
+      variables: { platformApiBaseUrl: 'https://example.test/api/v1', platformToken: 'fixture' },
+    });
+    try {
+      await vi.waitFor(() => expect(harness.element.textContent).toContain(status === 200 ? '每分钟自动查询' : 'HTTP 403'));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(chartMock.options.at(-1)?.series[0].data).toEqual([]);
+    } finally {
+      harness.destroy();
+    }
+  });
+});

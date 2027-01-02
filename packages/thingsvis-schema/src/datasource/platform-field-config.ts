@@ -20,6 +20,7 @@ export const PlatformFieldSchema = z.object({
  */
 export const PlatformFieldConfigSchema = z.object({
   source: z.string().min(1),
+  telemetrySource: z.literal('thingspanel-v2').optional(),
   // Field mappings: { componentProperty: platformFieldId }
   fieldMappings: z.record(z.string()),
   // Optional explicit field request list for host-side lazy hydration.
