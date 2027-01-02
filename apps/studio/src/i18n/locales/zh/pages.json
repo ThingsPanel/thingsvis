@@ -1,4 +1,11 @@
 {
+    "embed": {
+        "initializing": "正在初始化可视化",
+        "loading": "正在加载看板",
+        "loadFailed": "看板加载失败",
+        "ready": "已就绪",
+        "waiting": "正在等待看板数据。"
+    },
     "login": {
         "title": "欢迎回来",
         "subtitle": "请输入账号密码登录",

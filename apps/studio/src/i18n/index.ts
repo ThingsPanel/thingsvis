@@ -22,19 +22,26 @@ const resources = {
     },
 }
 
+// Embedded dashboards follow the platform language without changing Studio's standalone preference.
+const hostLocale = typeof window === 'undefined'
+    ? null
+    : new URLSearchParams(window.location.search).get('hostLocale')
+const embeddedLanguage = hostLocale === 'zh-CN' ? 'zh' : hostLocale === 'en-US' ? 'en' : undefined
+
 i18n
     .use(LanguageDetector)
     .use(initReactI18next)
     .init({
         resources,
         fallbackLng: 'zh',
+        lng: embeddedLanguage,
         defaultNS: 'common',
         ns: ['common', 'editor', 'pages'],
 
         detection: {
             order: ['localStorage', 'navigator'],
             lookupLocalStorage: 'thingsvis-lang',
-            caches: ['localStorage'],
+            caches: embeddedLanguage ? [] : ['localStorage'],
         },
 
         interpolation: {

@@ -159,8 +159,8 @@ export const Main = defineWidget({
         const stepEl = document.createElement('div');
 
         const bgStyle = isActive
-          ? `background: ${hexToRgba(themeColor, 0.05)}; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);`
-          : 'padding: 12px; cursor: pointer; transition: background 0.2s;';
+          ? `background: ${hexToRgba(themeColor, 0.05)}; padding: min(20px, 5%); box-shadow: 0 1px 2px rgba(0,0,0,0.05);`
+          : 'padding: min(12px, 5%); cursor: pointer; transition: background 0.2s;';
 
         stepEl.style.cssText = `
           border-radius: 12px;
@@ -185,7 +185,9 @@ export const Main = defineWidget({
         headerEl.style.cssText = `
           display: flex;
           align-items: center;
-          gap: 16px;
+          column-gap: min(16px, 5%);
+          row-gap: 6px;
+          flex-wrap: wrap;
         `;
 
         const numCircle = document.createElement('div');
@@ -210,7 +212,9 @@ export const Main = defineWidget({
           font-size: ${currentProps.titleFontSize}px;
           color: ${isActive ? '#1f2937' : '#4b5563'};
           font-weight: ${isActive ? '700' : '400'};
-          flex-grow: 1;
+          flex: 1 1 8ch;
+          min-width: 0;
+          overflow-wrap: anywhere;
         `;
         titleEl.textContent = item.title || '';
         headerEl.appendChild(titleEl);
@@ -225,7 +229,7 @@ export const Main = defineWidget({
             color: ${themeColor};
             text-decoration: none;
             font-weight: 500;
-            white-space: nowrap;
+            overflow-wrap: anywhere;
           `;
           linkEl.addEventListener('click', (event) => {
             event.preventDefault();
@@ -240,7 +244,7 @@ export const Main = defineWidget({
           const contentEl = document.createElement('div');
           contentEl.style.cssText = `
             margin-top: 12px;
-            margin-left: 44px;
+            margin-left: min(44px, 16%);
           `;
 
           if (item.description) {
