@@ -1,0 +1,76 @@
+name: Native history static rollout
+on:
+  push:
+    branches: [codex/native-history-static-20270102]
+permissions:
+  contents: read
+concurrency:
+  group: thingsvis-native-history-20270102
+  cancel-in-progress: false
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Compile static assets only
+        run: |
+          pnpm turbo run build --filter=studio --filter=thingsvis-widget-chart-realtime-history-curve
+
+          pnpm exec vitest run --maxWorkers=2 packages/widgets/chart/realtime-history-curve packages/thingsvis-schema/src/datasource packages/widgets/interaction/value-card packages/thingsvis-ui/tests/gridMapper.spec.ts
+          test -s apps/studio/dist/index.html
+          mod=packages/widgets/chart/realtime-history-curve/dist
+          test -s "$mod/remoteEntry.js"
+          grep -q thingspanel-v2 "$mod/__federation_expose_Main.js"
+          grep -rl --include='*.js' hostLocale apps/studio/dist/static >/dev/null
+          grep -rl --include='*.js' thingspanel-v2 apps/studio/dist/static >/dev/null
+          tar --exclude='*.map' --exclude='registry.json' -czf "$RUNNER_TEMP/assets.tar.gz" apps/studio/dist/index.html apps/studio/dist/static "$mod"
+          sha256sum apps/studio/dist/index.html "$mod/remoteEntry.js" "$mod/__federation_expose_Main.js"
+      - name: Test - back up, switch and verify
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST_FP: SHA256:Laty+QDxnF4fxx2bQxkEY5z697I90lyijc8/7/k6L7I
+          OLD_INDEX: 8c32b65f0774c30ab68d0bc86703edc4255686909a7fd208b1f021044b8c9535
+        run: bash .github/native-history-static.sh
+      - name: Enterprise - back up, switch and verify
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST_E }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER_E }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY_E }}
+          HOST_FP: SHA256:Twot3IJkZ9Y5pRcw+j/ICEq3462aIvw7BNV9r0kW7oY
+          OLD_INDEX: c270ca873a33baed538885efbd90cd42c03ad2f88ce5f5675286db529527c6fc
+        run: bash .github/native-history-static.sh
+      - name: Connect to Tailscale for Cloud SSH fallback
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci-deploy
+          ping: 100.126.67.60
+
+      - name: Cloud - back up, switch and verify
+        env:
+          DEPLOY_HOST: 100.126.67.60
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER_CLOUD }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY_CLOUD }}
+          HOST_FP: SHA256:dGsSgC9DmY9UBTNSUKiufO13fklIpdd0wedfNQVU76U
+          OLD_INDEX: c270ca873a33baed538885efbd90cd42c03ad2f88ce5f5675286db529527c6fc
+        run: bash .github/native-history-static.sh
